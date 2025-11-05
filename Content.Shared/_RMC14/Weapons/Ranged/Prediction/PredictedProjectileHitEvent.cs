@@ -9,4 +9,3 @@ public sealed class PredictedProjectileHitEvent(int projectile, HashSet<(NetEnti
     public readonly int Projectile = projectile;
     public readonly HashSet<(NetEntity Id, MapCoordinates Coordinates)> Hit = hit;
 }
-

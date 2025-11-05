@@ -62,4 +62,3 @@ public record struct Xoroshiro64S
         return (x << k) | (x >> (32 - k));
     }
 }
-

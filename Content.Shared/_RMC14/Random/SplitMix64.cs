@@ -36,4 +36,3 @@ public record struct SplitMix64
         return unchecked((Int64) (z ^ (z >> 31)));
     }
 }
-

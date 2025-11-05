@@ -164,8 +164,7 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
             var ev = new PredictedProjectileHitEvent(uid.Id, hit);
             RaiseNetworkEvent(ev);
 
-            // Impact effects will be handled on the server side
-            _projectile.ProjectileCollide((uid, projectile, physics), contacts.First(), null, true);
+            _projectile.ProjectileCollide((uid, projectile, physics), contacts.First());
         }
 
         var predictedQuery = EntityQueryEnumerator<PredictedProjectileHitComponent, SpriteComponent, TransformComponent>();
@@ -193,4 +192,3 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
         }
     }
 }
-
