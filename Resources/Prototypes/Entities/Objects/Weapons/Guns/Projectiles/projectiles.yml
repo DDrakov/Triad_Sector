@@ -256,6 +256,7 @@
       params:
         volume: 5
   - type: Sprite
+    noRot: false
     sprite: _Impstation/Objects/Weapons/Guns/Projectiles/energybolts.rsi #imp
     layers:
     - state: mediumstun #imp
@@ -305,6 +306,7 @@
       params:
         volume: 5
   - type: Sprite
+    noRot: false
     sprite: _Impstation/Objects/Weapons/Guns/Projectiles/energybolts.rsi #imp
     layers:
     - state: mediumstun #imp
@@ -1015,6 +1017,7 @@
       params:
         volume: 5
   - type: Sprite
+    noRot: false
     sprite: _Impstation/Objects/Weapons/Guns/Projectiles/energybolts.rsi #imp
     layers:
     - state: lightstun #imp
