@@ -181,7 +181,19 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             ? _transform.ToCoordinates(collisionCoordinates.Value)
             : Transform(projectile).Coordinates;
         var otherName = ToPrettyString(target);
-        var direction = ourBody.LinearVelocity.Normalized();
+
+        // Calculate direction for camera recoil, ensuring it's valid
+        var velocity = ourBody.LinearVelocity;
+        Vector2 direction = Vector2.Zero;
+        var velocityLength = velocity.Length();
+        if (velocityLength > 0.001f && float.IsFinite(velocity.X) && float.IsFinite(velocity.Y))
+        {
+            direction = velocity.Normalized();
+            // Double-check the normalized vector is valid
+            if (!float.IsFinite(direction.X) || !float.IsFinite(direction.Y))
+                direction = Vector2.Zero;
+        }
+
         DamageSpecifier modifiedDamage;
         if (_net.IsServer)
         {
@@ -232,7 +244,11 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         if (!deleted)
         {
             _guns.PlayImpactSound(target, modifiedDamage, component.SoundHit, component.ForceSound, filter, projectile);
-            _sharedCameraRecoil.KickCamera(target, float.IsNaN(direction.X) ? Vector2.Zero : direction);
+            // Only apply camera kick if direction is valid (non-zero, finite)
+            if (direction != Vector2.Zero)
+            {
+                _sharedCameraRecoil.KickCamera(target, direction);
+            }
         }
 
         Dirty(uid, component);
