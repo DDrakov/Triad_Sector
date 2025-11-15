@@ -1,6 +1,10 @@
 using System.Linq;
+using System.Numerics;
 using Content.Client.Projectiles;
 using Content.Shared._RMC14.Weapons.Ranged.Prediction;
+using Content.Shared.Damage;
+using Content.Shared.Fluids.Components;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
@@ -9,6 +13,7 @@ using Robust.Client.Physics;
 using Robust.Client.Player;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Physics;
 using Robust.Shared.Player;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Events;
@@ -19,6 +24,7 @@ namespace Content.Client._RMC14.Weapons.Ranged.Prediction;
 
 public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
 {
+    public const string ProjectileFixture = "projectile";
     [Dependency] private SharedGunSystem _gun = default!;
     [Dependency] private Robust.Client.Physics.PhysicsSystem _physics = default!;
     [Dependency] private IPlayerManager _player = default!;
@@ -105,9 +111,42 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
             return;
         }
 
+        if (args.OurFixtureId != ProjectileFixture || !args.OtherFixture.Hard ||
+            projectile.ProjectileSpent || projectile is { Weapon: null, OnlyCollideWhenShot: true })
+            return;
+
         // Skip collision with shooter and weapon if IgnoreShooter is true, matching SharedProjectileSystem.PreventCollision behavior
         if (projectile.IgnoreShooter && (args.OtherEntity == projectile.Shooter || args.OtherEntity == projectile.Weapon))
             return;
+
+        // Skip puddles - they should never be hit by projectiles
+        if (HasComp<PuddleComponent>(args.OtherEntity))
+            return;
+
+        if (!HasComp<PhysicsComponent>(args.OtherEntity))
+            return;
+
+        var isAnchored = TryComp<TransformComponent>(args.OtherEntity, out var contactXform) && contactXform.Anchored;
+
+        // Only hit non-anchored entities if they can be damaged or are mobs
+        if (!isAnchored &&
+            !HasComp<DamageableComponent>(args.OtherEntity) &&
+            !HasComp<MobStateComponent>(args.OtherEntity))
+        {
+            return;
+        }
+
+        // For anchored entities (walls, fixtures), only collide if they're in the direction of travel
+        if (isAnchored && physics.LinearVelocity.LengthSquared() > 0.01f)
+        {
+            var projectileMapCoords = _transform.GetMapCoordinates(ent);
+            var contactMapCoords = _transform.GetMapCoordinates(args.OtherEntity);
+            var toContact = contactMapCoords.Position - projectileMapCoords.Position;
+            var dot = Vector2.Dot(toContact.Normalized(), physics.LinearVelocity.Normalized());
+
+            if (dot < 0.3f)
+                return;
+        }
 
         var netEnt = GetNetEntity(args.OtherEntity);
         var pos = _transform.GetMapCoordinates(args.OtherEntity);
@@ -157,13 +196,69 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
             if (contacts.Count == 0)
                 continue;
 
-            // Filter out shooter and weapon if IgnoreShooter is true, matching SharedProjectileSystem.PreventCollision behavior
+            if (!TryComp<FixturesComponent>(uid, out var fixtures) ||
+                !fixtures.Fixtures.TryGetValue(ProjectileFixture, out var projectileFixture))
+            {
+                continue;
+            }
+
+            var projectileMask = projectileFixture.CollisionMask;
+            var projectileMapCoords = _transform.GetMapCoordinates(uid);
+            var projectileVelocity = physics.LinearVelocity;
+            var hasVelocity = projectileVelocity.LengthSquared() > 0.01f;
+
+            // Filter contacts - matching server-side logic from SharedProjectileSystem.OnStartCollide
             var filteredContacts = new List<EntityUid>();
             foreach (var contact in contacts)
             {
                 // Skip shooter and weapon to prevent immediate collision at spawn point
                 if (projectile.IgnoreShooter && (contact == projectile.Shooter || contact == projectile.Weapon))
                     continue;
+
+                // Skip puddles - they should never be hit by projectiles
+                if (HasComp<PuddleComponent>(contact))
+                    continue;
+
+                if (!HasComp<PhysicsComponent>(contact) ||
+                    !TryComp<FixturesComponent>(contact, out var contactFixtures))
+                {
+                    continue;
+                }
+
+                var isAnchored = TryComp<TransformComponent>(contact, out var contactXform) && contactXform.Anchored;
+
+                // Must have a hard fixture whose layer overlaps the projectile's mask
+                var shouldCollide = false;
+                foreach (var fixture in contactFixtures.Fixtures.Values)
+                {
+                    if (!fixture.Hard || (fixture.CollisionLayer & projectileMask) == 0)
+                        continue;
+
+                    shouldCollide = true;
+                    break;
+                }
+
+                if (!shouldCollide)
+                    continue;
+
+                // Only hit non-anchored entities if they can be damaged or are mobs
+                if (!isAnchored &&
+                    !HasComp<DamageableComponent>(contact) &&
+                    !HasComp<MobStateComponent>(contact))
+                {
+                    continue;
+                }
+
+                // For anchored entities (walls, fixtures), only collide if they're in the direction of travel
+                if (hasVelocity && isAnchored)
+                {
+                    var contactMapCoords = _transform.GetMapCoordinates(contact);
+                    var toContact = contactMapCoords.Position - projectileMapCoords.Position;
+                    var dot = Vector2.Dot(toContact.Normalized(), projectileVelocity.Normalized());
+
+                    if (dot < 0.3f)
+                        continue;
+                }
 
                 filteredContacts.Add(contact);
             }
