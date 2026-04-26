@@ -18,6 +18,7 @@ using Robust.Shared.Physics.Dynamics.Joints;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Serialization;
 using Robust.Shared.Timing;
+using Robust.Shared.GameObjects;
 
 // Mono
 using Robust.Shared.Player;
@@ -52,13 +53,30 @@ public abstract partial class SharedGrapplingGunSystem : VirtualController
         SubscribeLocalEvent<GrapplingGunComponent, ActivateInWorldEvent>(OnGunActivate);
         SubscribeLocalEvent<GrapplingGunComponent, HandDeselectedEvent>(OnGrapplingDeselected);
 
+        SubscribeLocalEvent<GrapplingProjectileComponent, EntityTerminatingEvent>(OnGrapplingProjectileTerminating);
+
         UpdatesBefore.Add(typeof(SharedJointSystem)); // We want to run before joints are solved
         base.Initialize();
     }
 
+    private void OnGrapplingProjectileTerminating(EntityUid uid, GrapplingProjectileComponent component, ref EntityTerminatingEvent args)
+    {
+        if (TryComp<ProjectileComponent>(uid, out var projectile) &&
+            projectile.Weapon != null &&
+            TryComp<GrapplingGunComponent>(projectile.Weapon.Value, out var gun))
+        {
+            // If the server projectile terminates (e.g. embed breaks), clean up the client tracking projectile too
+            if (gun.ClientProjectile != null && gun.Projectile == uid)
+            {
+                QueueDel(gun.ClientProjectile.Value);
+                gun.ClientProjectile = null;
+            }
+        }
+    }
+
     private void OnGrappleJointRemoved(EntityUid uid, GrapplingProjectileComponent component, JointRemovedEvent args)
     {
-        if (_netManager.IsServer)
+        if (_netManager.IsServer || IsClientSide(uid))
             QueueDel(uid);
     }
 
@@ -68,6 +86,9 @@ public abstract partial class SharedGrapplingGunSystem : VirtualController
         {
             if (shotUid is not { } shot || !HasComp<GrapplingProjectileComponent>(shotUid))
                 continue;
+
+            if (IsClientSide(shotUid.Value))
+                component.ClientProjectile = shotUid.Value;
 
             //todo: this doesn't actually support multigrapple
             // At least show the visuals.
@@ -143,8 +164,14 @@ public abstract partial class SharedGrapplingGunSystem : VirtualController
 
         _appearance.SetData(grapple.Owner, SharedTetherGunSystem.TetherVisualsStatus.Key, true);
 
-        if (_netManager.IsServer)
+        if (_netManager.IsServer || IsClientSide(projectile))
             QueueDel(projectile);
+
+        if (grapple.Comp.ClientProjectile != null)
+        {
+            QueueDel(grapple.Comp.ClientProjectile.Value);
+            grapple.Comp.ClientProjectile = null;
+        }
 
         SetReeling(grapple.Owner, grapple.Comp, false, user);
         grapple.Comp.Projectile = null;
