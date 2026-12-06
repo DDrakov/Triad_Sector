@@ -471,11 +471,10 @@ public sealed partial class PathfindingSystem
                                 continue;
 
                             var colliding = false;
-                            // Eclipse: Railings are thinner than the gap between sample points, so paths ran straight
-                            // through them and NPCs got stuck pushing on them. Climbables test the whole sub-cell instead.
+                            // Triad (originally for Eclipse server): Climbables test the whole sub-cell, railings are thinner than the sample gap.
                             var thin = _climbableQuery.HasComponent(ent);
                             var subCell = Box2.CenteredAround(localPos, new Vector2(1f / SubStep));
-                            // End Eclipse
+                            // End Triad
 
                             foreach (var fixture in fixtures.Fixtures.Values)
                             {
@@ -492,10 +491,10 @@ public sealed partial class PathfindingSystem
 
                                 foreach (var proxy in fixture.Proxies)
                                 {
-                                    // Eclipse: Sub-cell overlap for climbables
+                                    // Triad (originally for Eclipse server): Sub-cell overlap for climbables
                                     // if (!proxy.AABB.Contains(localPos))
                                     if (thin ? !proxy.AABB.Intersects(subCell) : !proxy.AABB.Contains(localPos))
-                                    // End Eclipse
+                                    // End Triad
                                         continue;
 
                                     intersects = true;
@@ -507,10 +506,10 @@ public sealed partial class PathfindingSystem
                                     continue;
                                 }
 
-                                // Eclipse: The AABB overlap is the test for climbables
+                                // Triad (originally for Eclipse server): The AABB overlap is the test for climbables
                                 // if (!_fixtures.TestPoint(fixture.Shape, new Transform(xform.LocalPosition, xform.LocalRotation), localPos))
                                 if (!thin && !_fixtures.TestPoint(fixture.Shape, new Transform(xform.LocalPosition, xform.LocalRotation), localPos))
-                                // End Eclipse
+                                // End Triad
                                 {
                                     continue;
                                 }

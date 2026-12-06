@@ -47,13 +47,13 @@
   - type: MovementSpeedModifier
     baseWalkSpeed : 4.5
     baseSprintSpeed : 4.5
-  # Eclipse: Faction IFF, spacing and accuracy
+  # Triad (originally for Eclipse server): Faction IFF, spacing and accuracy
   - type: FactionIFF
   - type: NPCSpacing
   - type: NPCAccuracy
     preset: Trained
   # End Eclipse
-  # Eclipse: Firing positions and HTN smoke tactics
+  # Triad (originally for Eclipse server): Firing positions and HTN smoke tactics
   - type: HTN
     rootTask:
        task: EclipseRangedHostileCompound
@@ -67,7 +67,7 @@
       NavSmash: !type:Bool
         true
   # End Eclipse
-  # Eclipse: Combat states (cover, retreat, grenade dodging, pursuit)
+  # Triad (originally for Eclipse server): Combat states (cover, retreat, grenade dodging, pursuit)
   - type: NPCBehaviourProfile
   - type: NPCMemory
   - type: NPCHearing
@@ -122,7 +122,7 @@
     availableModes:
     - FullAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/pistol.ogg
-  # Eclipse: Throwing frag grenade
+  # Triad (originally for Eclipse server): Throwing frag grenade
   - type: NPCAbilities
     abilities:
     - id: Frag
@@ -162,7 +162,7 @@
     availableModes:
     - SemiAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/ltrifle.ogg
-  # Eclipse: Throwing smoke grenade
+  # Triad (originally for Eclipse server): Throwing smoke grenade
   - type: NPCAbilities
     abilities:
     - id: Smoke
@@ -219,7 +219,7 @@
         Structural: 20
     soundHit:
       path: /Audio/Weapons/bladeslice.ogg
-  # Eclipse: Aggressive, never covers or retreats
+  # Triad (originally for Eclipse server): Aggressive, never covers or retreats
   - type: NPCBehaviourProfile
     profile: Aggressive
   # End Eclipse
@@ -247,7 +247,7 @@
     availableModes:
     - SemiAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/pistol.ogg
-  # Eclipse: Aggressive, never covers or retreats
+  # Triad (originally for Eclipse server): Aggressive, never covers or retreats
   - type: NPCBehaviourProfile
     profile: Aggressive
   # End Eclipse
@@ -279,7 +279,7 @@
     availableModes:
     - SemiAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/shotgun.ogg
-  # Eclipse: Throwing flashbang
+  # Triad (originally for Eclipse server): Throwing flashbang
   - type: NPCAbilities
     abilities:
     - id: Flashbang
@@ -295,7 +295,7 @@
         prime: true
         inaccuracy: 1
   # End Eclipse
-  # Eclipse: Aggressive, never covers or retreats
+  # Triad (originally for Eclipse server): Aggressive, never covers or retreats
   - type: NPCBehaviourProfile
     profile: Aggressive
   # End Eclipse
@@ -308,7 +308,7 @@
   description: Experienced mercenaries, specialists are practised and proficient in combat or support roles, possibly both.
   categories: [ HideSpawnMenu ]
   components:
-  # Eclipse: Hybrid combat medic, heals friendly mercs
+  # Triad (originally for Eclipse server): Hybrid combat medic, heals friendly mercs
   - type: HTN
     rootTask:
        task: EclipseMedicHostileCompound

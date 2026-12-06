@@ -82,7 +82,7 @@
         6
       AggroVisionRadius: !type:Single
         10
-  # Eclipse: Tentacle through NPCAbilities
+  # Triad (originally for Eclipse server): Tentacle through NPCAbilities
   # - type: NPCUseActionOnTarget
   #   actionId: ActionGoliathTentacle
   - type: NPCAbilities

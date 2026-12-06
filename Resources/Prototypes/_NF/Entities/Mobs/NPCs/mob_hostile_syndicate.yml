@@ -47,13 +47,13 @@
   - type: MovementSpeedModifier
     baseWalkSpeed : 4.5
     baseSprintSpeed : 4.5
-  # Eclipse: Faction IFF, spacing and accuracy
+  # Triad (originally for Eclipse server): Faction IFF, spacing and accuracy
   - type: FactionIFF
   - type: NPCSpacing
   - type: NPCAccuracy
     preset: Trained
   # End Eclipse
-  # Eclipse: Firing positions and HTN smoke tactics
+  # Triad (originally for Eclipse server): Firing positions and HTN smoke tactics
   - type: HTN
     rootTask:
        task: EclipseRangedHostileCompound
@@ -67,7 +67,7 @@
       NavSmash: !type:Bool
         true
   # End Eclipse
-  # Eclipse: Combat states (cover, retreat, grenade dodging, pursuit)
+  # Triad (originally for Eclipse server): Combat states (cover, retreat, grenade dodging, pursuit)
   - type: NPCBehaviourProfile
   - type: NPCMemory
   - type: NPCHearing
@@ -105,7 +105,7 @@
         path: /Audio/_Mono/Weapons/Guns/SmallArms/Gunshots/python_fire.ogg
         params:
           volume: 2.25
-    # Eclipse: Throwing flashbang
+    # Triad (originally for Eclipse server): Throwing flashbang
     - type: NPCAbilities
       abilities:
       - id: Flashbang
@@ -187,7 +187,7 @@
       availableModes:
       - SemiAuto
       soundGunshot: /Audio/Weapons/Guns/Gunshots/shotgun.ogg
-    # Eclipse: Throwing EMP grenade
+    # Triad (originally for Eclipse server): Throwing EMP grenade
     - type: NPCAbilities
       abilities:
       - id: Emp
@@ -247,7 +247,7 @@
   description: Medical specialist. Knows how to treat patients humanely and how to treat prisoners inhumanely. Uses darts laced with harmful chemicals - impedrezene or chloral hydrate.
   categories: [ HideSpawnMenu ]
   components:
-    # Eclipse: Hybrid combat medic, heals friendly Syndicate. Medibot injects by patient state.
+    # Triad (originally for Eclipse server): Hybrid combat medic, heals friendly Syndicate.
     - type: HTN
       rootTask:
          task: EclipseMedicHostileCompound
@@ -292,7 +292,7 @@
       - SemiAuto
       soundGunshot:
         collection: BulletMiss
-    # Eclipse: Throwing smoke grenade
+    # Triad (originally for Eclipse server): Throwing smoke grenade
     - type: NPCAbilities
       abilities:
       - id: Smoke
@@ -387,7 +387,7 @@
       availableModes:
         - SemiAuto
       soundGunshot: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
-    # Eclipse: Throwing flashbang
+    # Triad (originally for Eclipse server): Throwing flashbang
     - type: NPCAbilities
       abilities:
       - id: Flashbang
@@ -465,7 +465,7 @@
       availableModes:
         - FullAuto
       soundGunshot: /Audio/Weapons/Guns/Gunshots/smg.ogg
-    # Eclipse: Throwing frag grenade
+    # Triad (originally for Eclipse server): Throwing frag grenade
     - type: NPCAbilities
       abilities:
       - id: Frag
@@ -606,7 +606,7 @@
       - FullAuto
       soundGunshot:
         path: /Audio/_Mono/Weapons/Guns/SmallArms/Gunshots/viper_fire.ogg
-    # Eclipse: Throwing smoke grenade
+    # Triad (originally for Eclipse server): Throwing smoke grenade
     - type: NPCAbilities
       abilities:
       - id: Smoke
@@ -734,7 +734,7 @@
       availableModes:
       - SemiAuto
       soundGunshot: /Audio/Weapons/Guns/Gunshots/rifle2.ogg
-    # Eclipse: Throwing frag grenade
+    # Triad (originally for Eclipse server): Throwing frag grenade
     - type: NPCAbilities
       abilities:
       - id: Frag
@@ -816,7 +816,7 @@
       - FullAuto
       soundGunshot:
         path: /Audio/_Mono/Weapons/Guns/SmallArms/Gunshots/viper_fire.ogg
-    # Eclipse: Knife stab at close range
+    # Triad (originally for Eclipse server): Knife stab at close range
     - type: NPCAbilities
       abilities:
       - id: Knife

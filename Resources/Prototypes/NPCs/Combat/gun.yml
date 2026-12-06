@@ -3,11 +3,11 @@
   id: GunCombatCompound
   branches:
     # Pick target, then move into range and shoot them.
-    # Eclipse: Skip the pathfind for a few seconds after it failed
+    # Triad (originally for Eclipse server): Skip the pathfind for a few seconds after it failed
     - preconditions:
         - !type:UnreachablePrecondition
           invert: true
-    # End Eclipse
+    # End Triad
       tasks:
         - !type:HTNPrimitiveTask
           operator: !type:UtilityOperator
@@ -39,7 +39,7 @@
               proto: NearbyGunTargets
               key: Target
 
-    # Eclipse: No path to the target (space gap, chasm), shoot from where we stand
+    # Triad (originally for Eclipse server): No path to the target (space gap, chasm), shoot from where we stand
     - tasks:
         - !type:HTNPrimitiveTask
           operator: !type:UtilityOperator

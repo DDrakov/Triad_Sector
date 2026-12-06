@@ -17,7 +17,7 @@
   parent:
   - MobHumanoidHostileBase
   - MobVandalizer
-  - EclipseMobCombatSenses # Eclipse: Combat states, sensors, IFF, spacing, accuracy
+  - EclipseMobCombatSenses # Triad (originally for Eclipse server): Combat states, sensors, IFF, spacing, accuracy
   - MobHumanoidInvetory
   - NFMobRestrictions
   description: |-
@@ -57,7 +57,7 @@
   - type: MovementSpeedModifier
     baseWalkSpeed : 4.5
     baseSprintSpeed : 4.5
-  # Eclipse: Throwing rocks
+  # Triad (originally for Eclipse server): Throwing rocks
   - type: NPCAbilities
     abilities:
     - id: Rock
@@ -78,8 +78,8 @@
   id: MobPunkGangerMeleeT1
   parent:
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleMelee # Eclipse
-  - EclipseMobAIMelee # Eclipse: Phase 2b melee AI
+  # - MobHumanoidHostileAISimpleMelee # Triad (originally for Eclipse server)
+  - EclipseMobAIMelee # Triad (originally for Eclipse server): Melee AI
   categories: [ HideSpawnMenu ]
   components:
   - type: Loadout
@@ -90,8 +90,8 @@
   id: MobPunkGangerPistol
   parent:
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleRanged # Eclipse
-  - EclipseMobAIRanged # Eclipse: Phase 2b ranged AI
+  # - MobHumanoidHostileAISimpleRanged # Triad (originally for Eclipse server)
+  - EclipseMobAIRanged # Triad (originally for Eclipse server): Ranged AI
   categories: [ HideSpawnMenu ]
   components:
   - type: MovementSpeedModifier
@@ -111,7 +111,7 @@
     availableModes:
     - FullAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/pistol.ogg
-  # Eclipse: Knife stab at close range, throwing rocks
+  # Triad (originally for Eclipse server): Knife stab at close range, throwing rocks
   - type: NPCAbilities
     abilities:
     - id: Knife
@@ -139,8 +139,8 @@
   id: MobPunkGangerMeleeT2
   parent:
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleMelee # Eclipse
-  - EclipseMobAIMelee # Eclipse: Phase 2b melee AI
+  # - MobHumanoidHostileAISimpleMelee # Triad (originally for Eclipse server)
+  - EclipseMobAIMelee # Triad (originally for Eclipse server): Melee AI
   categories: [ HideSpawnMenu ]
   components:
   - type: Loadout
@@ -156,8 +156,8 @@
   id: MobPunkGangerShotgun
   parent:
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleRanged # Eclipse
-  - EclipseMobAIRanged # Eclipse: Phase 2b ranged AI
+  # - MobHumanoidHostileAISimpleRanged # Triad (originally for Eclipse server)
+  - EclipseMobAIRanged # Triad (originally for Eclipse server): Ranged AI
   categories: [ HideSpawnMenu ]
   components:
   - type: MovementSpeedModifier
@@ -177,7 +177,7 @@
     availableModes:
     - FullAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/pistol.ogg
-  # Eclipse: Knife stab at close range, throwing rocks
+  # Triad (originally for Eclipse server): Knife stab at close range, throwing rocks
   - type: NPCAbilities
     abilities:
     - id: Knife
@@ -205,8 +205,8 @@
   id: MobPunkGangerMeleeT3
   parent:
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleMelee # Eclipse
-  - EclipseMobAIMelee # Eclipse: Phase 2b melee AI
+  # - MobHumanoidHostileAISimpleMelee # Triad (originally for Eclipse server)
+  - EclipseMobAIMelee # Triad (originally for Eclipse server): Melee AI
   categories: [ HideSpawnMenu ]
   components:
   - type: Loadout
@@ -221,8 +221,8 @@
 - type: entity
   parent:
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleRanged # Eclipse
-  - EclipseMobAIRanged # Eclipse: Phase 2b ranged AI
+  # - MobHumanoidHostileAISimpleRanged # Triad (originally for Eclipse server)
+  - EclipseMobAIRanged # Triad (originally for Eclipse server): Ranged AI
   id: MobPunkGangerSmg
   categories: [ HideSpawnMenu ]
   components:
@@ -247,7 +247,7 @@
     availableModes:
     - FullAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/smg.ogg
-  # Eclipse: Knife stab at close range, throwing rocks
+  # Triad (originally for Eclipse server): Knife stab at close range, throwing rocks
   - type: NPCAbilities
     abilities:
     - id: Knife
@@ -276,8 +276,8 @@
   parent:
   - MobHostileBossBase
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleRanged # Eclipse
-  - EclipseMobAIRanged # Eclipse: Phase 2b ranged AI
+  # - MobHumanoidHostileAISimpleRanged # Triad (originally for Eclipse server)
+  - EclipseMobAIRanged # Triad (originally for Eclipse server): Ranged AI
   - NFMobBossRestrictions
   name: punk gang leader
   description: It takes a formidable figure to lead a pack of street trash. These leaders usually wield scavenged SMGs and wear armor taken from unfortunate security forces. Usually high on meth and booze.

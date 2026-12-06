@@ -1,4 +1,4 @@
-using Content.Server._Eclipse.NPC; // Eclipse
+using Content.Server._Triad.NPC; // Triad (originally for Eclipse server)
 using Content.Server.Destructible;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.Pathfinding;
@@ -159,18 +159,18 @@ public sealed partial class NPCSteeringSystem
                 if (obstacleEnts.Count == 0)
                     return SteeringObstacleStatus.Completed;
 
-                // Eclipse: Report the failed climb, then try smashing below
+                // Triad (originally for Eclipse server): Report the failed climb, then try smashing below
                 if (_eclipseDebug.Enabled && (component.Flags & PathFlags.Smashing) != 0x0)
                     _eclipseDebug.Report(uid, $"can't climb {Name(obstacleEnts[0])}, smashing it");
-                // End Eclipse
+                // End Triad
             }
             // Try smashing obstacles.
-            // Eclipse: A climb that can't start (e.g. a railing) used to fail the path, so the NPC re-pathed into it forever
+            // Triad (originally for Eclipse server): A climb that can't start no longer fails the path
             // else if ((component.Flags & PathFlags.Smashing) != 0x0)
             if ((component.Flags & PathFlags.Smashing) != 0x0)
-            // End Eclipse
+            // End Triad
             {
-                // Eclipse: Gunners shoot breakable obstacles, melee waits for its next swing
+                // Triad (originally for Eclipse server): Gunners shoot breakable obstacles, melee waits for its next swing
                 if (obstacleEnts.Count == 0)
                     return SteeringObstacleStatus.Completed;
 
@@ -180,7 +180,7 @@ public sealed partial class NPCSteeringSystem
                 // Between swings used to return Failed, which dropped the path after every hit.
                 if (_melee.TryGetWeapon(uid, out _, out var swingWeapon) && swingWeapon.NextAttack > _timing.CurTime)
                     return SteeringObstacleStatus.Continuing;
-                // End Eclipse
+                // End Triad
 
                 if (_melee.TryGetWeapon(uid, out _, out var meleeWeapon) && meleeWeapon.NextAttack <= _timing.CurTime && TryComp<CombatModeComponent>(uid, out var combatMode))
                 {

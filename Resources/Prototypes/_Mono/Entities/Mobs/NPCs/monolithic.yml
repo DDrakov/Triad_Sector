@@ -460,7 +460,7 @@
     rootTask:
       task: SimpleHostileCompound
   - type: MovementIgnoreGravity
-  # Eclipse: Throwing boulder
+  # Triad (originally for Eclipse server): Throwing boulder
   - type: NPCAbilities
     abilities:
     - id: Boulder

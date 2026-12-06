@@ -3,11 +3,11 @@
 - type: htnCompound
   id: MeleeCombatCompound
   branches:
-    # Eclipse: Gunners marked unreachable skip this pathfind too
+    # Triad (originally for Eclipse server): Gunners marked unreachable skip this pathfind
     - preconditions:
         - !type:UnreachablePrecondition
           invert: true
-    # End Eclipse
+    # End Triad
       tasks:
         - !type:HTNPrimitiveTask
           operator: !type:UtilityOperator
