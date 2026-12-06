@@ -1,0 +1,504 @@
+# Eclipse: Phase 2b combat states (Evading > Covering > Attacking > Pursue > Idle)
+# Switches (CanCover, CanPursue, ...) come from NPCBehaviourProfile. Mobs without one skip these states.
+
+# Reflexes that sit above any fighting.
+- type: htnCompound
+  id: EclipseReactCompound
+  branches:
+    # Live grenade.
+    - preconditions:
+        - !type:KeyBoolEqualsPrecondition
+          key: CanEvade
+          value: true
+        - !type:KeyExistsPrecondition
+          key: DangerCoordinates
+      tasks:
+        - !type:HTNCompoundTask
+          task: EvadeDangerCompound
+
+    # Heavy fire.
+    - preconditions:
+        - !type:KeyBoolEqualsPrecondition
+          key: CanCover
+          value: true
+        - !type:KeyBoolEqualsPrecondition
+          key: Suppressed
+          value: true
+        # Set after each hold, so the NPC fights for a bit before hiding again.
+        - !type:CooldownReadyPrecondition
+          key: Cover
+      tasks:
+        - !type:HTNCompoundTask
+          task: TakeCoverCompound
+
+    # Badly hurt.
+    - preconditions:
+        - !type:KeyBoolEqualsPrecondition
+          key: CanCover
+          value: true
+        - !type:KeyExistsPrecondition
+          key: Target
+        - !type:SelfHealthBelowPrecondition
+          fractionKey: RetreatHealth
+      tasks:
+        - !type:HTNCompoundTask
+          task: RetreatCompound
+
+    # Gun empty and recharging: duck into cover until it's loaded, then fight again.
+    - preconditions:
+        - !type:KeyBoolEqualsPrecondition
+          key: CanCover
+          value: true
+        - !type:KeyExistsPrecondition
+          key: Target
+        - !type:GunUsablePrecondition
+        - !type:GunAmmoPrecondition
+          maxPercent: 0
+        # A gun that's back in a second or two isn't worth a run to cover.
+        - !type:SlowRefillPrecondition
+      tasks:
+        - !type:HTNCompoundTask
+          task: ReloadInCoverCompound
+
+# Run just outside the blast, behind a wall if one is close, and wait for it to go off.
+- type: htnCompound
+  id: EvadeDangerCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:PickFiringPositionOperator
+            mode: Evade
+            minRange: 0.5
+            maxRange: 2.5
+            samples: 12
+            requireLOS: false
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            shutdownState: PlanFinished
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: FiringCoordinates
+            pathfindKey: TargetPathfind
+
+        - !type:HTNPrimitiveTask
+          operator: !type:WaitWhileKeyOperator
+            key: DangerCoordinates
+            maxTime: 6
+
+# Looks up to 24 tiles out for cover. None at all: the branch fails and the NPC waits for the recharge where it stands.
+- type: htnCompound
+  id: ReloadInCoverCompound
+  branches:
+    - tasks:
+        # The old gun task clears Target when interrupted, so pick it again.
+        - !type:HTNPrimitiveTask
+          operator: !type:UtilityOperator
+            proto: NearbyGunTargets
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickFiringPositionOperator
+            mode: Cover
+            minRange: 1
+            maxRange: 6
+            # None within 6: try 6-12, then 12-24 tiles.
+            expandSteps: 2
+            requireLOS: false
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            shutdownState: PlanFinished
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: FiringCoordinates
+            pathfindKey: TargetPathfind
+
+        - !type:HTNPrimitiveTask
+          operator: !type:HoldUntilReloadedOperator
+
+# Cover if there's a spot within 24 tiles (6, then 12, then 24), otherwise run. Cornered: falls through to fighting.
+- type: htnCompound
+  id: TakeCoverCompound
+  branches:
+    # Shooter in sight: hide, shoot back if it shows itself.
+    - tasks:
+        # The old gun task clears Target when interrupted, so pick it again.
+        - !type:HTNPrimitiveTask
+          operator: !type:UtilityOperator
+            proto: NearbyGunTargets
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickFiringPositionOperator
+            mode: Cover
+            minRange: 1
+            maxRange: 6
+            # None within 6: try 6-12, then 12-24 tiles.
+            expandSteps: 2
+            requireLOS: false
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            shutdownState: PlanFinished
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: FiringCoordinates
+            pathfindKey: TargetPathfind
+
+        - !type:HTNPrimitiveTask
+          operator: !type:HoldInCoverOperator
+          services:
+            - !type:UtilityService
+              id: RangedService
+              proto: NearbyGunTargets
+              key: Target
+
+        # Peek: fight for 4 s before covering again.
+        - !type:HTNPrimitiveTask
+          operator: !type:SetCooldownOperator
+            key: Cover
+            duration: 4
+
+    # Unseen shooter: hide from where the fire came from.
+    - preconditions:
+        - !type:KeyExistsPrecondition
+          key: ContactCoordinates
+      tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:PickFiringPositionOperator
+            mode: Cover
+            minRange: 1
+            maxRange: 6
+            # None within 6: try 6-12, then 12-24 tiles.
+            expandSteps: 2
+            requireLOS: false
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            shutdownState: PlanFinished
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: FiringCoordinates
+            pathfindKey: TargetPathfind
+
+        - !type:HTNPrimitiveTask
+          operator: !type:HoldInCoverOperator
+          services:
+            - !type:UtilityService
+              id: RangedService
+              proto: NearbyGunTargets
+              key: Target
+
+        # Peek: fight for 4 s before covering again.
+        - !type:HTNPrimitiveTask
+          operator: !type:SetCooldownOperator
+            key: Cover
+            duration: 4
+
+    - tasks:
+        - !type:HTNCompoundTask
+          task: RetreatCompound
+
+# Run 6-10 tiles away from the threat, out of its sight if possible. 15 s cooldown against flip-flopping.
+- type: htnCompound
+  id: RetreatCompound
+  branches:
+    - preconditions:
+        - !type:CooldownReadyPrecondition
+          key: Retreat
+      tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:SetCooldownOperator
+            key: Retreat
+            duration: 15
+
+        - !type:HTNPrimitiveTask
+          operator: !type:UtilityOperator
+            proto: NearbyGunTargets
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickFiringPositionOperator
+            mode: Retreat
+            minRange: 6
+            maxRange: 10
+            samples: 12
+            requireLOS: false
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            shutdownState: PlanFinished
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: FiringCoordinates
+            pathfindKey: TargetPathfind
+
+    - preconditions:
+        - !type:CooldownReadyPrecondition
+          key: Retreat
+        - !type:KeyExistsPrecondition
+          key: ContactCoordinates
+      tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:SetCooldownOperator
+            key: Retreat
+            duration: 15
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickFiringPositionOperator
+            mode: Retreat
+            minRange: 6
+            maxRange: 10
+            samples: 12
+            requireLOS: false
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            shutdownState: PlanFinished
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: FiringCoordinates
+            pathfindKey: TargetPathfind
+
+# Nothing to fight: pursue the last contact, else go back to post, else idle.
+- type: htnCompound
+  id: EclipseCalmCompound
+  branches:
+    - preconditions:
+        - !type:KeyBoolEqualsPrecondition
+          key: CanPursue
+          value: true
+        - !type:KeyExistsPrecondition
+          key: ContactCoordinates
+        # Only once the contact is out of sight; while seen, walking to it just hugs the target.
+        - !type:KeyBoolEqualsPrecondition
+          key: ContactSeen
+          value: false
+      tasks:
+        - !type:HTNCompoundTask
+          task: PursueCompound
+
+    - tasks:
+        - !type:HTNCompoundTask
+          task: ReturnToPostCompound
+
+# Walk to the contact, check two spots around it, then give up.
+- type: htnCompound
+  id: PursueCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: ContactCoordinates
+            pathfindKey: ContactPathfind
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickSearchPointOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            targetKey: SearchCoordinates
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickSearchPointOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            targetKey: SearchCoordinates
+
+        - !type:HTNPrimitiveTask
+          operator: !type:ForgetContactOperator
+
+    # Can't get there: forget it instead of failing the path every replan.
+    - tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:ForgetContactOperator
+
+- type: htnCompound
+  id: ReturnToPostCompound
+  branches:
+    - preconditions:
+        - !type:KeyExistsPrecondition
+          key: HomePosition
+        - !type:CoordinatesNotInRangePrecondition
+          targetKey: HomePosition
+          rangeKey: HomeRange
+        - !type:CooldownReadyPrecondition
+          key: ReturnToPost
+      tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: HomePosition
+            pathfindKey: HomePathfind
+
+    # No path home: stop trying for a while.
+    - preconditions:
+        - !type:KeyExistsPrecondition
+          key: HomePosition
+        - !type:CoordinatesNotInRangePrecondition
+          targetKey: HomePosition
+          rangeKey: HomeRange
+        - !type:CooldownReadyPrecondition
+          key: ReturnToPost
+      tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:SetCooldownOperator
+            key: ReturnToPost
+            duration: 10
+
+    - tasks:
+        - !type:HTNCompoundTask
+          task: IdleCompound
+
+# Heal friendly patients: chems through Medibot, plus bleeding, debuffs and fire.
+- type: htnCompound
+  id: CombatMedicCompound
+  branches:
+    # Cooldown from the start of each attempt, so the medic fights between heals.
+    - preconditions:
+        - !type:CooldownReadyPrecondition
+          key: Medic
+      tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:SetCooldownOperator
+            key: Medic
+            duration: 5
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickInjuredAllyOperator
+            targetKey: PatientTarget
+            targetMoveKey: TargetCoordinates
+
+        - !type:HTNPrimitiveTask
+          operator: !type:SpeakOperator
+            speech: eclipse-npc-medic-start-treat
+            hidden: true
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            rangeKey: InteractRange
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MedicTreatOperator
+            targetKey: PatientTarget
+
+    # Nobody alive needs help: drag a dead friendly into cover, then revive it.
+    # Needs a threat to hide from; without one this fails and the next branch revives in place.
+    - preconditions:
+        - !type:CooldownReadyPrecondition
+          key: Revive
+        - !type:CooldownReadyPrecondition
+          key: Drag
+      tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:SetCooldownOperator
+            key: Revive
+            duration: 10
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickDeadAllyOperator
+            targetKey: PatientTarget
+            targetMoveKey: TargetCoordinates
+
+        - !type:HTNPrimitiveTask
+          operator: !type:SpeakOperator
+            speech: eclipse-npc-medic-start-revive
+            hidden: true
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            rangeKey: InteractRange
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickFiringPositionOperator
+            mode: Cover
+            minRange: 1
+            maxRange: 6
+            expandSteps: 1
+            requireLOS: false
+
+        - !type:HTNPrimitiveTask
+          operator: !type:DragToSafetyOperator
+            targetKey: PatientTarget
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MedicReviveOperator
+            targetKey: PatientTarget
+
+    # Revive where the body lies.
+    - preconditions:
+        - !type:CooldownReadyPrecondition
+          key: Revive
+      tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:SetCooldownOperator
+            key: Revive
+            duration: 10
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickDeadAllyOperator
+            targetKey: PatientTarget
+            targetMoveKey: TargetCoordinates
+
+        - !type:HTNPrimitiveTask
+          operator: !type:SpeakOperator
+            speech: eclipse-npc-medic-start-revive
+            hidden: true
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            rangeKey: InteractRange
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MedicReviveOperator
+            targetKey: PatientTarget
+
+# Root for mercenary and Syndicate medics: heal above fighting, below reflexes.
+- type: htnCompound
+  id: EclipseMedicHostileCompound
+  branches:
+    - tasks:
+        - !type:HTNCompoundTask
+          task: EclipseReactCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: CombatMedicCompound
+    - preconditions:
+        # Empty but recharging still counts, so gunners wait instead of walking up to melee.
+        - !type:GunUsablePrecondition
+      tasks:
+        - !type:HTNCompoundTask
+          task: MercCombatCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: MeleeCombatCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: EclipseCalmCompound
+
+# Root for melee humanoids (punks, scavengers): dodge grenades, fight, then pursue/post/idle.
+- type: htnCompound
+  id: EclipseMeleeHostileCompound
+  branches:
+    - preconditions:
+        - !type:KeyBoolEqualsPrecondition
+          key: CanEvade
+          value: true
+        - !type:KeyExistsPrecondition
+          key: DangerCoordinates
+      tasks:
+        - !type:HTNCompoundTask
+          task: EvadeDangerCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: MeleeCombatCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: EclipseCalmCompound

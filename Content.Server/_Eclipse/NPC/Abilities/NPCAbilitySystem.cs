@@ -8,6 +8,7 @@ using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
@@ -33,9 +34,13 @@ public sealed class NPCAbilitySystem : EntitySystem
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private AudioSystem _audio = default!;
+    [Dependency] private NPCDebugSystem _debug = default!;
 
     private EntityQuery<NpcFactionMemberComponent> _factionQuery;
     private EntityQuery<NPCAbilitiesComponent> _abilitiesQuery;
+    private EntityQuery<MobStateComponent> _mobQuery;
+    private SharedInteractionSystem.Ignored _ignoreHostileMobs = default!;
+    private EntityUid _losUser;
     private readonly HashSet<Entity<NpcFactionMemberComponent>> _allySet = new();
 
     private static readonly TimeSpan Never = TimeSpan.MaxValue;
@@ -44,11 +49,16 @@ public sealed class NPCAbilitySystem : EntitySystem
 
     private static readonly TimeSpan NoTargetRecheck = TimeSpan.FromSeconds(1);
 
+    // No target for this long ends the fight, so the next one waits out InitialCooldown again.
+    private static readonly TimeSpan TargetLostGrace = TimeSpan.FromSeconds(3);
+
     public override void Initialize()
     {
         base.Initialize();
         _factionQuery = GetEntityQuery<NpcFactionMemberComponent>();
         _abilitiesQuery = GetEntityQuery<NPCAbilitiesComponent>();
+        _mobQuery = GetEntityQuery<MobStateComponent>();
+        _ignoreHostileMobs = IgnoreHostileMob;
 
         SubscribeLocalEvent<NPCAbilitiesComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<NPCAbilitiesComponent, MobStateChangedEvent>(OnMobStateChanged);
@@ -146,7 +156,7 @@ public sealed class NPCAbilitySystem : EntitySystem
         {
             var ability = comp.Abilities[i];
 
-            if (ability.Charges is <= 0)
+            if (ability.HtnOnly || ability.Charges is <= 0)
                 continue;
 
             // On cooldown: sleep until it ends.
@@ -159,15 +169,12 @@ public sealed class NPCAbilitySystem : EntitySystem
             if (!htn.Blackboard.TryGetValue<EntityUid>(ability.TargetKey, out var target, EntityManager))
             {
                 // Moving without a target, e.g. wandering.
+                TrackNoTarget(comp, curTime);
                 next = Min(next, curTime + NoTargetRecheck);
                 continue;
             }
 
-            if (comp.LastTarget != target)
-            {
-                comp.LastTarget = target;
-                comp.TargetSince = curTime;
-            }
+            TrackTarget(comp, target, curTime);
 
             var ready = comp.TargetSince + ability.InitialCooldown;
             if (curTime < ready)
@@ -176,8 +183,11 @@ public sealed class NPCAbilitySystem : EntitySystem
                 continue;
             }
 
-            if (!PositionalGatesPass(ent, ability, target, ref cache))
+            if (!PositionalGatesPass(ent, ability, target, ref cache, out var reason))
             {
+                if (reason != null)
+                    _debug.Report(ent, $"{ability.Id} held: {reason}");
+
                 next = Min(next, retry);
                 continue;
             }
@@ -197,9 +207,111 @@ public sealed class NPCAbilitySystem : EntitySystem
 
     private static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
 
-    // Cheapest checks first.
-    private bool PositionalGatesPass(Entity<NPCAbilitiesComponent> ent, NPCAbility ability, EntityUid target, ref CheckCache cache)
+    // InitialCooldown counts from the start of the fight. In a brawl the target switches every few seconds
+    // and drops briefly on replans; restarting the delay each time meant abilities never fired.
+    private static void TrackTarget(NPCAbilitiesComponent comp, EntityUid target, TimeSpan curTime)
     {
+        if (comp.LastTarget == null)
+            comp.TargetSince = curTime;
+
+        comp.LastTarget = target;
+        comp.LastTargetSeen = curTime;
+    }
+
+    private static void TrackNoTarget(NPCAbilitiesComponent comp, TimeSpan curTime)
+    {
+        if (comp.LastTarget != null && curTime > comp.LastTargetSeen + TargetLostGrace)
+            comp.LastTarget = null;
+    }
+
+    private static int IndexOf(NPCAbilitiesComponent comp, string id)
+    {
+        for (var i = 0; i < comp.Abilities.Count; i++)
+        {
+            if (comp.Abilities[i].Id == id)
+                return i;
+        }
+
+        return -1;
+    }
+
+    // Eclipse: HTN access, used by AbilityReadyPrecondition and UseAbilityOperator.
+    public bool IsAbilityReady(EntityUid uid, string id, EntityUid target)
+    {
+        return TryGetReady(uid, id, target, out _, out _);
+    }
+
+    // Starts the ability (windup included). False if it isn't ready or the chance roll failed.
+    public bool TryUseAbility(EntityUid uid, string id, EntityUid target)
+    {
+        if (!TryGetReady(uid, id, target, out var comp, out var index))
+            return false;
+
+        var ability = comp.Abilities[index];
+        var curTime = _timing.CurTime;
+
+        // A failed roll skips this window.
+        if (ability.Chance < 1f && !_random.Prob(ability.Chance))
+        {
+            SetCooldown(comp, ability, curTime + ability.Cooldown);
+            return false;
+        }
+
+        Start((uid, comp), index, ability, target, curTime);
+
+        if (comp.PendingAbility != null)
+            comp.NextCheck = comp.WindupEnd;
+
+        return true;
+    }
+
+    private bool TryGetReady(EntityUid uid, string id, EntityUid target, out NPCAbilitiesComponent comp, out int index)
+    {
+        index = -1;
+        comp = default!;
+
+        if (!_abilitiesQuery.TryComp(uid, out var found) || found.Incapacitated || found.PendingAbility != null)
+            return false;
+
+        comp = found;
+
+        index = IndexOf(comp, id);
+        if (index < 0)
+            return false;
+
+        var ability = comp.Abilities[index];
+        var curTime = _timing.CurTime;
+
+        if (ability.Charges is <= 0 || curTime < ability.NextUse)
+            return false;
+
+        TrackTarget(comp, target, curTime);
+        if (curTime < comp.TargetSince + ability.InitialCooldown)
+            return false;
+
+        var cache = new CheckCache();
+        return PositionalGatesPass((uid, comp), ability, target, ref cache, out _);
+    }
+
+    private static void SetCooldown(NPCAbilitiesComponent comp, NPCAbility ability, TimeSpan nextUse)
+    {
+        ability.NextUse = nextUse;
+
+        if (ability.CooldownGroup == null)
+            return;
+
+        foreach (var other in comp.Abilities)
+        {
+            if (other.CooldownGroup == ability.CooldownGroup)
+                other.NextUse = nextUse;
+        }
+    }
+
+    // Cheapest checks first. reason is only filled while npc_debug is on.
+    private bool PositionalGatesPass(Entity<NPCAbilitiesComponent> ent, NPCAbility ability, EntityUid target, ref CheckCache cache,
+        out string? reason)
+    {
+        reason = null;
         if (cache.Target != target)
         {
             cache = new CheckCache { Target = target };
@@ -221,7 +333,11 @@ public sealed class NPCAbilitySystem : EntitySystem
             return false;
 
         if (cache.Distance < ability.MinRange || cache.Distance > ability.MaxRange)
+        {
+            if (_debug.Enabled)
+                reason = $"{Name(target)} at {cache.Distance:0.0} tiles, needs {ability.MinRange:0}-{ability.MaxRange:0}";
             return false;
+        }
 
         if (ability.SelfHealthBelow is { } healthBelow)
         {
@@ -231,15 +347,28 @@ public sealed class NPCAbilitySystem : EntitySystem
         }
 
         if (ability.AvoidAlliesRadius > 0f && AnyAllyNear(ent.Owner, cache.UserPos, cache.TargetPos, ability.AvoidAlliesRadius))
+        {
+            if (_debug.Enabled)
+                reason = $"ally within {ability.AvoidAlliesRadius:0.0} tiles of {Name(target)}";
             return false;
+        }
 
         if (ability.RequireLOS)
         {
+            // Mobs are Opaque: hostiles in the way would block every throw into a crowd. Allies still block.
             if (cache.LOS == null)
-                cache.LOS = _interaction.InRangeUnobstructed(ent.Owner, target, cache.Distance + 0.5f, CollisionGroup.Opaque);
+            {
+                _losUser = ent.Owner;
+                cache.LOS = _interaction.InRangeUnobstructed(ent.Owner, target, cache.Distance + 0.5f, CollisionGroup.Opaque,
+                    _ignoreHostileMobs);
+            }
 
             if (cache.LOS == false)
+            {
+                if (_debug.Enabled)
+                    reason = $"no line of sight to {Name(target)}";
                 return false;
+            }
         }
 
         if (ability.MinTargets > 1 &&
@@ -253,7 +382,7 @@ public sealed class NPCAbilitySystem : EntitySystem
 
     private void Start(Entity<NPCAbilitiesComponent> ent, int index, NPCAbility ability, EntityUid target, TimeSpan curTime)
     {
-        ability.NextUse = curTime + ability.Cooldown;
+        SetCooldown(ent.Comp, ability, curTime + ability.Cooldown);
         if (ability.Charges != null)
             ability.Charges--;
 
@@ -265,6 +394,9 @@ public sealed class NPCAbilitySystem : EntitySystem
 
         if (ability.Windup > TimeSpan.Zero)
         {
+            if (_debug.Enabled)
+                _debug.Report(ent, $"winding up {ability.Id} on {Name(target)}");
+
             ent.Comp.PendingAbility = index;
             ent.Comp.PendingTarget = target;
             ent.Comp.WindupEnd = curTime + ability.Windup;
@@ -287,7 +419,7 @@ public sealed class NPCAbilitySystem : EntitySystem
 
         if (target is not { } t || Deleted(t) || _mobState.IsDead(t))
         {
-            Refund(ability);
+            Refund(ent.Comp, ability);
             return;
         }
 
@@ -300,9 +432,15 @@ public sealed class NPCAbilitySystem : EntitySystem
 
         if (!ability.Effect.Execute(ctx, EntityManager))
         {
-            Refund(ability);
+            if (_debug.Enabled)
+                _debug.Report(ent, $"{ability.Id} failed on {Name(target)}, refunded");
+
+            Refund(ent.Comp, ability);
             return;
         }
+
+        if (_debug.Enabled)
+            _debug.Report(ent, $"used {ability.Id} on {Name(target)}");
 
         _adminLog.Add(LogType.Action, LogImpact.Low,
             $"{ToPrettyString(ent.Owner):user} used NPC ability {ability.Id} on {ToPrettyString(target):target}");
@@ -311,15 +449,15 @@ public sealed class NPCAbilitySystem : EntitySystem
     private void CancelPending(NPCAbilitiesComponent comp, bool refund)
     {
         if (comp.PendingAbility is { } index && refund && index < comp.Abilities.Count)
-            Refund(comp.Abilities[index]);
+            Refund(comp, comp.Abilities[index]);
 
         comp.PendingAbility = null;
         comp.PendingTarget = null;
     }
 
-    private void Refund(NPCAbility ability)
+    private void Refund(NPCAbilitiesComponent comp, NPCAbility ability)
     {
-        ability.NextUse = TimeSpan.Zero;
+        SetCooldown(comp, ability, TimeSpan.Zero);
         if (ability.Charges != null)
             ability.Charges++;
     }
@@ -335,6 +473,16 @@ public sealed class NPCAbilitySystem : EntitySystem
         }
 
         return Math.Clamp(1f - damageable.TotalDamage.Float() / crit.Value.Float(), 0f, 1f);
+    }
+
+    private bool IgnoreHostileMob(EntityUid uid)
+    {
+        if (!_mobQuery.HasComp(uid))
+            return false;
+
+        return !_factionQuery.TryComp(_losUser, out var userFaction) ||
+               !_factionQuery.TryComp(uid, out var faction) ||
+               !_faction.IsEntityFriendly((_losUser, userFaction), (uid, faction));
     }
 
     // The user counts as an ally too.

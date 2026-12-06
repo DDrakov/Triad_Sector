@@ -39,3 +39,6 @@ see_own_notes = true
 
 [mono]
 company_whitelist = false
+
+[eclipse]
+npc_debug = true

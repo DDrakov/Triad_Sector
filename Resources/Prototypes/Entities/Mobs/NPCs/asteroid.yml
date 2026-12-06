@@ -82,8 +82,19 @@
         6
       AggroVisionRadius: !type:Single
         10
-  - type: NPCUseActionOnTarget
-    actionId: ActionGoliathTentacle
+  # Eclipse: Tentacle through NPCAbilities
+  # - type: NPCUseActionOnTarget
+  #   actionId: ActionGoliathTentacle
+  - type: NPCAbilities
+    abilities:
+    - id: Tentacle
+      maxRange: 10
+      requireLOS: false
+      initialCooldown: 0
+      cooldown: 0 # The action's own useDelay (8 s) limits it
+      effect: !type:ActionEffect
+        action: ActionGoliathTentacle
+  # End Eclipse
   - type: Tag
     tags:
     - CannotSuicide

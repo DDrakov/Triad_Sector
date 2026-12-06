@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Server.Destructible; // Mono
 using Content.Server.NPC.Components;
+using Content.Server._Eclipse.NPC; // Eclipse
 using Content.Server._Eclipse.NPC.Abilities; // Eclipse
 using Content.Server._Eclipse.NPC.Accuracy; // Eclipse
 using Content.Shared._Eclipse.NPC; // Eclipse
@@ -28,6 +29,7 @@ public sealed partial class NPCCombatSystem
     [Dependency] private FactionIFFSystem _iff = default!; // Eclipse
     [Dependency] private NPCAbilitySystem _abilities = default!; // Eclipse
     [Dependency] private NPCAccuracySystem _accuracy = default!; // Eclipse
+    [Dependency] private NPCGunObstacleSystem _gunObstacle = default!; // Eclipse
 
     private EntityQuery<CombatModeComponent> _combatQuery;
     private EntityQuery<NPCSteeringComponent> _steeringQuery;
@@ -167,7 +169,14 @@ public sealed partial class NPCCombatSystem
             {
                 comp.LOSAccumulator += UnoccludedCooldown;
                 // Mono
-                comp.TargetInLOS = InRangeGoodTarget((gunUid, gun), uid, comp.Target, distance, comp.ShotsThreshold, comp.ObstructedMask, comp.BulletMask);
+                // Eclipse: Bullet guns also see glass and grilles, so they break or avoid them; lasers see through
+                // comp.TargetInLOS = InRangeGoodTarget((gunUid, gun), uid, comp.Target, distance, comp.ShotsThreshold, comp.ObstructedMask, comp.BulletMask);
+                comp.TargetInLOS = InRangeGoodTarget((gunUid, gun), uid, comp.Target, distance, comp.ShotsThreshold, comp.ObstructedMask | _gunObstacle.GetHitMask(gunUid), comp.BulletMask);
+                // End Eclipse
+                // Eclipse: Seen through breakable glass, so shoot through it
+                if (!comp.TargetInLOS)
+                    comp.TargetInLOS = _gunObstacle.SeesThroughGlass(uid, gunUid, comp.Target, distance);
+                // End Eclipse
             }
 
             if (!comp.TargetInLOS)
@@ -194,8 +203,9 @@ public sealed partial class NPCCombatSystem
             comp.ShootAccumulator += frameTime;
 
             // Eclipse: NPC reaction time
+            var accuracy = _accuracy.GetValues(uid);
             // if (comp.ShootAccumulator < comp.ShootDelay)
-            if (comp.ShootAccumulator < _accuracy.GetReactionTime(uid, comp.ShootDelay))
+            if (comp.ShootAccumulator < (accuracy?.ReactionTime ?? comp.ShootDelay))
             // End Eclipse
             {
                 UpdatePointerLine(gunUid, targetPos, worldPos, comp.Target); // Goobstation
@@ -205,7 +215,7 @@ public sealed partial class NPCCombatSystem
             var mapVelocity = targetBody.LinearVelocity;
             // Eclipse: NPC lead accuracy
             // var targetSpot = targetPos + mapVelocity * distance / ShootSpeed;
-            var targetSpot = targetPos + mapVelocity * (distance / ShootSpeed * _accuracy.GetLeadAccuracy(uid));
+            var targetSpot = targetPos + mapVelocity * (distance / ShootSpeed * (accuracy?.LeadAccuracy ?? 1f));
             // End Eclipse
 
             // If we have a max rotation speed then do that.
@@ -214,7 +224,8 @@ public sealed partial class NPCCombatSystem
 
             // Eclipse: NPC facing tolerance
             // if (!_rotate.TryRotateTo(uid, goalRotation, frameTime, comp.AccuracyThreshold, rotationSpeed?.Theta ?? double.MaxValue, xform))
-            if (!_rotate.TryRotateTo(uid, goalRotation, frameTime, _accuracy.GetFacingTolerance(uid, comp.AccuracyThreshold), rotationSpeed?.Theta ?? double.MaxValue, xform))
+            var facingTolerance = accuracy?.FacingTolerance is { } facing ? Angle.FromDegrees(facing) : comp.AccuracyThreshold;
+            if (!_rotate.TryRotateTo(uid, goalRotation, frameTime, facingTolerance, rotationSpeed?.Theta ?? double.MaxValue, xform))
             // End Eclipse
             {
                 UpdatePointerLine(gunUid, targetPos, worldPos, comp.Target); // Goobstation
@@ -257,7 +268,10 @@ public sealed partial class NPCCombatSystem
 
             if (gun.NextFire > _timing.CurTime)
             {
-                return;
+                // Eclipse: Skip only this NPC, not every NPC after it
+                // return;
+                continue;
+                // End Eclipse
             }
 
             // Eclipse: NPC aim error

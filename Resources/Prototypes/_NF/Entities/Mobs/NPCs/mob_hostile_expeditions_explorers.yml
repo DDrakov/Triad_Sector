@@ -5,6 +5,7 @@
   parent:
   - MobNonHumanHostileBase
   - MobHumanoidInvetory
+  - EclipseMobCombatSenses # Eclipse: Combat states, sensors, IFF, spacing, accuracy
   - NFMobRestrictions
   - BasePlasmaBurnEligible
   id: MobExplorerBase
@@ -94,7 +95,8 @@
   name: looter
   parent:
   - MobExplorerBase
-  - MobHumanoidHostileAISimpleMelee
+  # - MobHumanoidHostileAISimpleMelee # Eclipse
+  - EclipseMobAIMelee # Eclipse: Phase 2b melee AI
   id: MobExplorerMeleeT1
   description: Armed with a trusty pickaxe and greed, every group needs its grunts.
   categories: [ HideSpawnMenu ]
@@ -159,7 +161,8 @@
   name: scrapper
   parent:
   - MobExplorerBase
-  - MobHumanoidHostileAISimpleRanged
+  # - MobHumanoidHostileAISimpleRanged # Eclipse
+  - EclipseMobAIRanged # Eclipse: Phase 2b ranged AI
   id: MobExplorerRangedT1
   description: Proto-kinetic accelerator in one hand, flashlight in the other, beer in the belly. That's how you explore.
   categories: [ HideSpawnMenu ]
@@ -263,7 +266,8 @@
   name: scavenger
   parent:
   - MobExplorerBase
-  - MobHumanoidHostileAISimpleMelee
+  # - MobHumanoidHostileAISimpleMelee # Eclipse
+  - EclipseMobAIMelee # Eclipse: Phase 2b melee AI
   id: MobExplorerMeleeT2
   description: A looter that scavenged enough coins to afford some decent equipment.
   categories: [ HideSpawnMenu ]
@@ -312,7 +316,8 @@
   name: salvager
   parent:
   - MobExplorerBase
-  - MobHumanoidHostileAISimpleRanged
+  # - MobHumanoidHostileAISimpleRanged # Eclipse
+  - EclipseMobAIRanged # Eclipse: Phase 2b ranged AI
   id: MobExplorerRangedT2
   description: Sawn-off proto-kinetic accelerator in one hand, crusher dagger in the other, magm-ale both in the belly and in the hardsuit's boots.
   categories: [ HideSpawnMenu ]
@@ -394,7 +399,8 @@
   name: miner
   parent:
   - MobExplorerBase
-  - MobHumanoidHostileAISimpleMelee
+  # - MobHumanoidHostileAISimpleMelee # Eclipse
+  - EclipseMobAIMelee # Eclipse: Phase 2b melee AI
   id: MobExplorerMeleeT3
   description: Drilling in the name of... drilling. No rock formation can withstand the power of dual-wielded mining drills - good thing you aren't a rock.
   categories: [ HideSpawnMenu ]
@@ -449,7 +455,8 @@
   name: explorer
   parent:
   - MobExplorerBase
-  - MobHumanoidHostileAISimpleRanged
+  # - MobHumanoidHostileAISimpleRanged # Eclipse
+  - EclipseMobAIRanged # Eclipse: Phase 2b ranged AI
   id: MobExplorerRangedT3
   description: Veteran scrappers, these salvagers are wealthy enough to explore abandoned ruins for the adrenaline rush and adventure alone.
   categories: [ HideSpawnMenu ]
@@ -532,7 +539,8 @@
   categories: [ HideSpawnMenu ]
   parent:
   - MobExplorerBase
-  - MobHumanoidHostileAISimpleMelee
+  # - MobHumanoidHostileAISimpleMelee # Eclipse
+  - EclipseMobAIMelee # Eclipse: Phase 2b melee AI
   #- MobLaserReflect # Added to prevent laser abuse from players
   id: MobExplorerHauler
   description: |-
@@ -619,7 +627,8 @@
   parent:
   - MobHostileBossBase
   - MobExplorerBase
-  - MobHumanoidHostileAISimpleMelee
+  # - MobHumanoidHostileAISimpleMelee # Eclipse
+  - EclipseMobAIMelee # Eclipse: Phase 2b melee AI
   - NFMobBossRestrictions
   id: MobExplorerBoss
   description: Fearless and battle-hardened salvage team leaders, it takes years picking through the darkest corners of space and navigating the galaxy's criminal underbelly of the galaxy before you can become a captain. Not to be underestimated.

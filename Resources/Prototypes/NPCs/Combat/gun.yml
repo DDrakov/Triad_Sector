@@ -3,7 +3,12 @@
   id: GunCombatCompound
   branches:
     # Pick target, then move into range and shoot them.
-    - tasks:
+    # Eclipse: Skip the pathfind for a few seconds after it failed
+    - preconditions:
+        - !type:UnreachablePrecondition
+          invert: true
+    # End Eclipse
+      tasks:
         - !type:HTNPrimitiveTask
           operator: !type:UtilityOperator
             proto: NearbyGunTargets
@@ -33,6 +38,32 @@
               id: RangedService
               proto: NearbyGunTargets
               key: Target
+
+    # Eclipse: No path to the target (space gap, chasm), shoot from where we stand
+    - tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:UtilityOperator
+            proto: NearbyGunTargets
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MarkUnreachableOperator
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:KeyExistsPrecondition
+              key: Target
+            - !type:TargetInLOSPrecondition
+              targetKey: Target
+              rangeKey: RangedRange
+          operator: !type:GunOperator
+            targetKey: Target
+            requireLOS: true
+          services:
+            - !type:UtilityService
+              id: RangedService
+              proto: NearbyGunTargets
+              key: Target
+    # End Eclipse
 
 # Selects ammo in range, then moves to it and picks it up
 - type: htnCompound

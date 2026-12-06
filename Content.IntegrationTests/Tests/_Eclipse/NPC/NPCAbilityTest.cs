@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Server._Eclipse.NPC.Abilities;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.HTN;
+using Content.Shared.CCVar;
 using Content.Shared.NPC;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -103,6 +104,9 @@ public sealed class NPCAbilityTest
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
+
+        // No players on the test server: stop NPCSystem putting the NPC to sleep.
+        await server.WaitPost(() => server.CfgMan.SetCVar(CCVars.NPCPauseWhenNoPlayersInRange, false));
         var entMan = server.EntMan;
         var map = await pair.CreateTestMap();
 
@@ -131,6 +135,7 @@ public sealed class NPCAbilityTest
                 .Count(meta => meta.EntityPrototype?.ID == Rock);
         });
 
+        await server.WaitPost(() => server.CfgMan.SetCVar(CCVars.NPCPauseWhenNoPlayersInRange, true));
         await pair.CleanReturnAsync();
         return rocks;
     }

@@ -24,8 +24,12 @@ public sealed partial class NPCAbilitiesComponent : Component
     [ViewVariables]
     public EntityUid? LastTarget;
 
+    // Start of the current fight; InitialCooldown counts from here.
     [ViewVariables]
     public TimeSpan TargetSince;
+
+    [ViewVariables]
+    public TimeSpan LastTargetSeen;
 
     [ViewVariables]
     public int? PendingAbility;
@@ -98,6 +102,14 @@ public sealed partial class NPCAbility
 
     [DataField]
     public SoundSpecifier? Sound;
+
+    // Only used by HTN tasks (UseAbilityOperator), never fired automatically.
+    [DataField]
+    public bool HtnOnly;
+
+    // Abilities in the same group share one cooldown.
+    [DataField]
+    public string? CooldownGroup;
 
     // Runtime state.
     [ViewVariables]

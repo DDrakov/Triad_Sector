@@ -76,6 +76,8 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedCombatModeSystem _combat = default!;
     [Dependency] private IPlayerManager _playerManager = default!;
+    [Dependency] private NPCGunObstacleSystem _gunObstacle = default!; // Eclipse
+    [Dependency] private NPCDebugSystem _eclipseDebug = default!; // Eclipse
 
     private EntityQuery<FixturesComponent> _fixturesQuery;
     private EntityQuery<MovementSpeedModifierComponent> _modifierQuery;

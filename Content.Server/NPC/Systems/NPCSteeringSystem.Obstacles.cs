@@ -1,3 +1,4 @@
+using Content.Server._Eclipse.NPC; // Eclipse
 using Content.Server.Destructible;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.Pathfinding;
@@ -157,10 +158,30 @@ public sealed partial class NPCSteeringSystem
 
                 if (obstacleEnts.Count == 0)
                     return SteeringObstacleStatus.Completed;
+
+                // Eclipse: Report the failed climb, then try smashing below
+                if (_eclipseDebug.Enabled && (component.Flags & PathFlags.Smashing) != 0x0)
+                    _eclipseDebug.Report(uid, $"can't climb {Name(obstacleEnts[0])}, smashing it");
+                // End Eclipse
             }
             // Try smashing obstacles.
-            else if ((component.Flags & PathFlags.Smashing) != 0x0)
+            // Eclipse: A climb that can't start (e.g. a railing) used to fail the path, so the NPC re-pathed into it forever
+            // else if ((component.Flags & PathFlags.Smashing) != 0x0)
+            if ((component.Flags & PathFlags.Smashing) != 0x0)
+            // End Eclipse
             {
+                // Eclipse: Gunners shoot breakable obstacles, melee waits for its next swing
+                if (obstacleEnts.Count == 0)
+                    return SteeringObstacleStatus.Completed;
+
+                if (_gunObstacle.TryShootObstacle(uid, obstacleEnts) == ObstacleShotResult.Busy)
+                    return SteeringObstacleStatus.Continuing;
+
+                // Between swings used to return Failed, which dropped the path after every hit.
+                if (_melee.TryGetWeapon(uid, out _, out var swingWeapon) && swingWeapon.NextAttack > _timing.CurTime)
+                    return SteeringObstacleStatus.Continuing;
+                // End Eclipse
+
                 if (_melee.TryGetWeapon(uid, out _, out var meleeWeapon) && meleeWeapon.NextAttack <= _timing.CurTime && TryComp<CombatModeComponent>(uid, out var combatMode))
                 {
                     _combat.SetInCombatMode(uid, true, combatMode);

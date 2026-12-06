@@ -47,21 +47,15 @@ public sealed class NPCAccuracySystem : EntitySystem
             ent.Comp.Values = proto.Values;
     }
 
+    // One lookup per NPC per tick for the ranged combat loop.
+    public NPCAccuracyValues? GetValues(EntityUid shooter)
+    {
+        return _query.TryComp(shooter, out var comp) ? comp.Values : null;
+    }
+
     public float GetLeadAccuracy(EntityUid shooter)
     {
         return _query.TryComp(shooter, out var comp) ? comp.Values.LeadAccuracy : 1f;
-    }
-
-    public float GetReactionTime(EntityUid shooter, float fallback)
-    {
-        return _query.TryComp(shooter, out var comp) && comp.Values.ReactionTime is { } time ? time : fallback;
-    }
-
-    public Angle GetFacingTolerance(EntityUid shooter, Angle fallback)
-    {
-        return _query.TryComp(shooter, out var comp) && comp.Values.FacingTolerance is { } degrees
-            ? Angle.FromDegrees(degrees)
-            : fallback;
     }
 
     public void ResetSettle(EntityUid shooter)

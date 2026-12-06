@@ -471,6 +471,11 @@ public sealed partial class PathfindingSystem
                                 continue;
 
                             var colliding = false;
+                            // Eclipse: Railings are thinner than the gap between sample points, so paths ran straight
+                            // through them and NPCs got stuck pushing on them. Climbables test the whole sub-cell instead.
+                            var thin = _climbableQuery.HasComponent(ent);
+                            var subCell = Box2.CenteredAround(localPos, new Vector2(1f / SubStep));
+                            // End Eclipse
 
                             foreach (var fixture in fixtures.Fixtures.Values)
                             {
@@ -487,7 +492,10 @@ public sealed partial class PathfindingSystem
 
                                 foreach (var proxy in fixture.Proxies)
                                 {
-                                    if (!proxy.AABB.Contains(localPos))
+                                    // Eclipse: Sub-cell overlap for climbables
+                                    // if (!proxy.AABB.Contains(localPos))
+                                    if (thin ? !proxy.AABB.Intersects(subCell) : !proxy.AABB.Contains(localPos))
+                                    // End Eclipse
                                         continue;
 
                                     intersects = true;
@@ -499,7 +507,10 @@ public sealed partial class PathfindingSystem
                                     continue;
                                 }
 
-                                if (!_fixtures.TestPoint(fixture.Shape, new Transform(xform.LocalPosition, xform.LocalRotation), localPos))
+                                // Eclipse: The AABB overlap is the test for climbables
+                                // if (!_fixtures.TestPoint(fixture.Shape, new Transform(xform.LocalPosition, xform.LocalRotation), localPos))
+                                if (!thin && !_fixtures.TestPoint(fixture.Shape, new Transform(xform.LocalPosition, xform.LocalRotation), localPos))
+                                // End Eclipse
                                 {
                                     continue;
                                 }

@@ -3,7 +3,12 @@
 - type: htnCompound
   id: MeleeCombatCompound
   branches:
-    - tasks:
+    # Eclipse: Gunners marked unreachable skip this pathfind too
+    - preconditions:
+        - !type:UnreachablePrecondition
+          invert: true
+    # End Eclipse
+      tasks:
         - !type:HTNPrimitiveTask
           operator: !type:UtilityOperator
             proto: NearbyMeleeTargets

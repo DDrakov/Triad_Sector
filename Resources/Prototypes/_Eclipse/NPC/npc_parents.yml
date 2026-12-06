@@ -1,0 +1,54 @@
+# Eclipse: Reusable parents that give a humanoid faction the Phase 2b combat AI.
+# Add EclipseMobCombatSenses to the faction base, and swap MobHumanoidHostileAISimpleRanged/Melee for
+# EclipseMobAIRanged/Melee on each variant.
+
+# Sensors, profile, IFF, spacing and accuracy. Override NPCAccuracy/NPCBehaviourProfile on the child to tune.
+- type: entity
+  id: EclipseMobCombatSenses
+  abstract: true
+  components:
+  - type: FactionIFF
+  - type: NPCSpacing
+  - type: NPCAccuracy
+    preset: Untrained
+  - type: NPCBehaviourProfile
+  - type: NPCMemory
+  - type: NPCHearing
+  - type: NPCSuppression
+  - type: NPCDangerAwareness
+
+# Gunners: reflexes (grenades, cover, retreat, reload), fight, then pursue/post/idle.
+- type: entity
+  id: EclipseMobAIRanged
+  abstract: true
+  components:
+  - type: HTN
+    rootTask:
+      task: EclipseRangedHostileCompound
+    blackboard:
+      NavClimb: !type:Bool
+        false
+      NavInteract: !type:Bool
+        true
+      NavPry: !type:Bool
+        true
+      NavSmash: !type:Bool
+        true
+
+# Melee: dodge grenades, fight, then pursue/post/idle. No cover, it has nothing to shoot back with.
+- type: entity
+  id: EclipseMobAIMelee
+  abstract: true
+  components:
+  - type: HTN
+    rootTask:
+      task: EclipseMeleeHostileCompound
+    blackboard:
+      NavClimb: !type:Bool
+        false
+      NavInteract: !type:Bool
+        true
+      NavPry: !type:Bool
+        true
+      NavSmash: !type:Bool
+        true

@@ -1,0 +1,201 @@
+# Eclipse: Phase 2 HTN combat
+
+# Root for squad gunners (mercenaries, Syndicate). Reflexes, then fighting, then pursue/post/idle.
+- type: htnCompound
+  id: EclipseRangedHostileCompound
+  branches:
+    - tasks:
+        - !type:HTNCompoundTask
+          task: EclipseReactCompound
+    - preconditions:
+        # Empty but recharging still counts, so gunners wait instead of walking up to melee.
+        - !type:GunUsablePrecondition
+      tasks:
+        - !type:HTNCompoundTask
+          task: MercCombatCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: MeleeCombatCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: EclipseCalmCompound
+
+# Higher branch wins; replanning interrupts the gunfight when an ability branch becomes valid.
+- type: htnCompound
+  id: MercCombatCompound
+  branches:
+    # Hurt: pop smoke, fall back, keep shooting from there.
+    - preconditions:
+        - !type:KeyExistsPrecondition
+          key: Target
+        - !type:AbilityReadyPrecondition
+          ability: SmokeRetreat
+        - !type:UnreachablePrecondition
+          invert: true
+      tasks:
+        # The old gun task clears Target when interrupted, so pick it again.
+        - !type:HTNPrimitiveTask
+          operator: !type:UtilityOperator
+            proto: NearbyGunTargets
+
+        - !type:HTNPrimitiveTask
+          operator: !type:UseAbilityOperator
+            ability: SmokeRetreat
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickFiringPositionOperator
+            mode: FallBack
+            minRange: 7
+            maxRange: 11
+            requireLOS: false
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            shutdownState: PlanFinished
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: FiringCoordinates
+            pathfindKey: TargetPathfind
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:KeyExistsPrecondition
+              key: Target
+          operator: !type:SpacedGunOperator
+            lostSightTime: 5
+            repickDistance: 6
+          services:
+            - !type:UtilityService
+              id: RangedService
+              proto: NearbyGunTargets
+              key: Target
+
+    # Pop smoke, then flank under it.
+    - preconditions:
+        - !type:KeyExistsPrecondition
+          key: Target
+        - !type:AbilityReadyPrecondition
+          ability: Smoke
+        - !type:UnreachablePrecondition
+          invert: true
+      tasks:
+        # The old gun task clears Target when interrupted, so pick it again.
+        - !type:HTNPrimitiveTask
+          operator: !type:UtilityOperator
+            proto: NearbyGunTargets
+
+        - !type:HTNPrimitiveTask
+          operator: !type:UseAbilityOperator
+            ability: Smoke
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickFiringPositionOperator
+            mode: Flank
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            shutdownState: PlanFinished
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: FiringCoordinates
+            pathfindKey: TargetPathfind
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:KeyExistsPrecondition
+              key: Target
+          operator: !type:SpacedGunOperator
+          services:
+            - !type:UtilityService
+              id: RangedService
+              proto: NearbyGunTargets
+              key: Target
+
+    - tasks:
+        - !type:HTNCompoundTask
+          task: SpacedGunCombatCompound
+
+# Each NPC walks to its own firing spot instead of at the target.
+- type: htnCompound
+  id: SpacedGunCombatCompound
+  branches:
+    - preconditions:
+        - !type:UnreachablePrecondition
+          invert: true
+      tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:UtilityOperator
+            proto: NearbyGunTargets
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickFiringPositionOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            shutdownState: PlanFinished
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: FiringCoordinates
+            pathfindKey: TargetPathfind
+
+        - !type:HTNPrimitiveTask
+          operator: !type:JukeOperator
+            jukeType: AdjacentTile
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:KeyExistsPrecondition
+              key: Target
+          operator: !type:SpacedGunOperator
+          services:
+            - !type:UtilityService
+              id: RangedService
+              proto: NearbyGunTargets
+              key: Target
+
+    # Can't reach the target and hurt while it can shoot us: back off into cover nearby.
+    - preconditions:
+        - !type:UnreachablePrecondition
+        - !type:SelfHealthBelowPrecondition
+          fraction: 0.5
+      tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:UtilityOperator
+            proto: NearbyGunTargets
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:TargetInLOSPrecondition
+              targetKey: Target
+              rangeKey: RangedRange
+          operator: !type:PickFiringPositionOperator
+            mode: Retreat
+            minRange: 3
+            maxRange: 7
+            requireLOS: false
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            shutdownState: PlanFinished
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: FiringCoordinates
+            pathfindKey: TargetPathfind
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:KeyExistsPrecondition
+              key: Target
+          operator: !type:SpacedGunOperator
+            lostSightTime: 10
+            repickDistance: 6
+          services:
+            - !type:UtilityService
+              id: RangedService
+              proto: NearbyGunTargets
+              key: Target
+
+    # No free spot: vanilla walk-until-LOS, or shoot from here when there's no path.
+    - tasks:
+        - !type:HTNCompoundTask
+          task: GunCombatCompound

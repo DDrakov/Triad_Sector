@@ -53,6 +53,27 @@
   - type: NPCAccuracy
     preset: Trained
   # End Eclipse
+  # Eclipse: Firing positions and HTN smoke tactics
+  - type: HTN
+    rootTask:
+       task: EclipseRangedHostileCompound
+    blackboard:
+      NavClimb: !type:Bool
+        false
+      NavInteract: !type:Bool
+        true
+      NavPry: !type:Bool
+        true
+      NavSmash: !type:Bool
+        true
+  # End Eclipse
+  # Eclipse: Combat states (cover, retreat, grenade dodging, pursuit)
+  - type: NPCBehaviourProfile
+  - type: NPCMemory
+  - type: NPCHearing
+  - type: NPCSuppression
+  - type: NPCDangerAwareness
+  # End Eclipse
 
 # Humans
 # Syndicate Captain, "armed" with AP Python
@@ -226,6 +247,32 @@
   description: Medical specialist. Knows how to treat patients humanely and how to treat prisoners inhumanely. Uses darts laced with harmful chemicals - impedrezene or chloral hydrate.
   categories: [ HideSpawnMenu ]
   components:
+    # Eclipse: Hybrid combat medic, heals friendly Syndicate. Medibot injects by patient state.
+    - type: HTN
+      rootTask:
+         task: EclipseMedicHostileCompound
+      blackboard:
+        NavClimb: !type:Bool
+          false
+        NavInteract: !type:Bool
+          true
+        NavPry: !type:Bool
+          true
+        NavSmash: !type:Bool
+          true
+    - type: Medibot
+      treatments:
+        Alive:
+          reagent: Bicaridine
+          quantity: 12
+          minDamage: 0
+        Critical:
+          reagent: Epinephrine
+          quantity: 12
+    - type: NPCCombatMedic
+    - type: NPCBehaviourProfile
+      profile: Passive
+    # End Eclipse
     - type: Loadout
       prototypes:
         - SyndicateNavalMedicGearA
@@ -249,7 +296,24 @@
     - type: NPCAbilities
       abilities:
       - id: Smoke
+        htnOnly: true
+        cooldownGroup: Smoke
         minRange: 3
+        maxRange: 8
+        initialCooldown: 2
+        cooldown: 15
+        windup: 0.8
+        say: eclipse-npc-ability-smoke
+        effect: !type:ThrowEntityEffect
+          proto: SmokeGrenade
+          prime: true
+          inaccuracy: 1
+      # Used by MercCombatCompound: smoke and fall back when hurt.
+      - id: SmokeRetreat
+        htnOnly: true
+        cooldownGroup: Smoke
+        selfHealthBelow: 0.5
+        minRange: 2
         maxRange: 8
         initialCooldown: 2
         cooldown: 15
@@ -546,7 +610,24 @@
     - type: NPCAbilities
       abilities:
       - id: Smoke
+        htnOnly: true
+        cooldownGroup: Smoke
         minRange: 3
+        maxRange: 8
+        initialCooldown: 2
+        cooldown: 15
+        windup: 0.8
+        say: eclipse-npc-ability-smoke
+        effect: !type:ThrowEntityEffect
+          proto: SmokeGrenade
+          prime: true
+          inaccuracy: 1
+      # Used by MercCombatCompound: smoke and fall back when hurt.
+      - id: SmokeRetreat
+        htnOnly: true
+        cooldownGroup: Smoke
+        selfHealthBelow: 0.5
+        minRange: 2
         maxRange: 8
         initialCooldown: 2
         cooldown: 15

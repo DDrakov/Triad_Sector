@@ -17,6 +17,7 @@
   parent:
   - MobHumanoidHostileBase
   - MobVandalizer
+  - EclipseMobCombatSenses # Eclipse: Combat states, sensors, IFF, spacing, accuracy
   - MobHumanoidInvetory
   - NFMobRestrictions
   description: |-
@@ -77,7 +78,8 @@
   id: MobPunkGangerMeleeT1
   parent:
   - MobPunkBase
-  - MobHumanoidHostileAISimpleMelee
+  # - MobHumanoidHostileAISimpleMelee # Eclipse
+  - EclipseMobAIMelee # Eclipse: Phase 2b melee AI
   categories: [ HideSpawnMenu ]
   components:
   - type: Loadout
@@ -88,7 +90,8 @@
   id: MobPunkGangerPistol
   parent:
   - MobPunkBase
-  - MobHumanoidHostileAISimpleRanged
+  # - MobHumanoidHostileAISimpleRanged # Eclipse
+  - EclipseMobAIRanged # Eclipse: Phase 2b ranged AI
   categories: [ HideSpawnMenu ]
   components:
   - type: MovementSpeedModifier
@@ -136,7 +139,8 @@
   id: MobPunkGangerMeleeT2
   parent:
   - MobPunkBase
-  - MobHumanoidHostileAISimpleMelee
+  # - MobHumanoidHostileAISimpleMelee # Eclipse
+  - EclipseMobAIMelee # Eclipse: Phase 2b melee AI
   categories: [ HideSpawnMenu ]
   components:
   - type: Loadout
@@ -152,7 +156,8 @@
   id: MobPunkGangerShotgun
   parent:
   - MobPunkBase
-  - MobHumanoidHostileAISimpleRanged
+  # - MobHumanoidHostileAISimpleRanged # Eclipse
+  - EclipseMobAIRanged # Eclipse: Phase 2b ranged AI
   categories: [ HideSpawnMenu ]
   components:
   - type: MovementSpeedModifier
@@ -200,7 +205,8 @@
   id: MobPunkGangerMeleeT3
   parent:
   - MobPunkBase
-  - MobHumanoidHostileAISimpleMelee
+  # - MobHumanoidHostileAISimpleMelee # Eclipse
+  - EclipseMobAIMelee # Eclipse: Phase 2b melee AI
   categories: [ HideSpawnMenu ]
   components:
   - type: Loadout
@@ -215,7 +221,8 @@
 - type: entity
   parent:
   - MobPunkBase
-  - MobHumanoidHostileAISimpleRanged
+  # - MobHumanoidHostileAISimpleRanged # Eclipse
+  - EclipseMobAIRanged # Eclipse: Phase 2b ranged AI
   id: MobPunkGangerSmg
   categories: [ HideSpawnMenu ]
   components:
@@ -269,7 +276,8 @@
   parent:
   - MobHostileBossBase
   - MobPunkBase
-  - MobHumanoidHostileAISimpleRanged
+  # - MobHumanoidHostileAISimpleRanged # Eclipse
+  - EclipseMobAIRanged # Eclipse: Phase 2b ranged AI
   - NFMobBossRestrictions
   name: punk gang leader
   description: It takes a formidable figure to lead a pack of street trash. These leaders usually wield scavenged SMGs and wear armor taken from unfortunate security forces. Usually high on meth and booze.

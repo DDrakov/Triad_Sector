@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Server.NPC.Components;
+using Content.Shared._Eclipse.CCVar; // Eclipse
 using Content.Server.NPC.HTN;
 using Content.Shared.CCVar;
 using Content.Shared.Ghost;
@@ -44,6 +45,7 @@ namespace Content.Server.NPC.Systems
         private int _count;
 
         private bool _pauseWhenNoPlayersInRange;
+        private bool _forceAwake; // Eclipse
         private float _playerPauseDistance;
         private float _playerDistanceCheckTimer;
         private const float PlayerDistanceCheckInterval = 2.0f; // Check every 2 seconds
@@ -57,6 +59,7 @@ namespace Content.Server.NPC.Systems
             Subs.CVar(_configurationManager, CCVars.NPCMaxUpdates, obj => _maxUpdates = obj, true);
             Subs.CVar(_configurationManager, CCVars.NPCPauseWhenNoPlayersInRange, value => _pauseWhenNoPlayersInRange = value, true);
             Subs.CVar(_configurationManager, CCVars.NPCPlayerPauseDistance, value => _playerPauseDistance = value, true);
+            Subs.CVar(_configurationManager, EclipseCVars.NPCForceAwake, value => _forceAwake = value, true); // Eclipse
         }
 
         public void OnPlayerNPCAttach(EntityUid uid, HTNComponent component, PlayerAttachedEvent args)
@@ -217,11 +220,18 @@ namespace Content.Server.NPC.Systems
                     {
                         var exists = _playerManager.TryGetSessionById(playerData.UserId, out var session);
 
+                        // Eclipse: Debug force awake counts ghosts and dead players too
+                        // if (!exists || session == null
+                        //     || session.AttachedEntity is not { Valid: true } playerEnt
+                        //     || HasComp<GhostComponent>(playerEnt)
+                        //     || TryComp<MobStateComponent>(playerEnt, out var state) && state.CurrentState != MobState.Alive)
+                        //     continue;
                         if (!exists || session == null
                             || session.AttachedEntity is not { Valid: true } playerEnt
-                            || HasComp<GhostComponent>(playerEnt)
-                            || TryComp<MobStateComponent>(playerEnt, out var state) && state.CurrentState != MobState.Alive)
+                            || !_forceAwake && (HasComp<GhostComponent>(playerEnt)
+                                || TryComp<MobStateComponent>(playerEnt, out var state) && state.CurrentState != MobState.Alive))
                             continue;
+                        // End Eclipse
 
                         var playerCoords = Transform(playerEnt).Coordinates;
 
