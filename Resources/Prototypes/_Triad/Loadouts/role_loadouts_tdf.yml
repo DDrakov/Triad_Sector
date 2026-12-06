@@ -127,7 +127,7 @@
   - TdfBalaclava
   - TdfGlasses
   - TdfBelt
-  - TdfEarsSenior
+  - TdfEarsOfficer
   - NfsdBoxSurvival
   - TdfLieutenantPda
   - ContractorWallet
@@ -156,7 +156,7 @@
   - TdfBalaclava
   - TdfGlasses
   - TdfBelt
-  - TdfEarsSenior
+  - TdfEarsSeniorOfficer
   - NfsdBoxSurvival
   - TdfChiefEnforcerPda
   - ContractorWallet
@@ -169,4 +169,9 @@
   - TdfChiefEnforcerFirearm
   - TdfChiefEnforcerMag
   - FactionArmorPlates
+  canCustomizeName: true
+
+- type: roleLoadout
+  id: JobTDFStationAi
+  nameDataset: NamesAI
   canCustomizeName: true
