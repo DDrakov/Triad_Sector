@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
 using System.Numerics;
 using Content.Shared._RMC14.CCVar;
 using Content.Shared._RMC14.Random;
@@ -12,10 +11,6 @@ using Content.Shared.Camera;
 using Content.Shared.CombatMode;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
-using Content.Shared.Damage.Components;
-using Content.Shared.Damage.Systems;
-using Content.Shared.Database;
-using Content.Shared.Effects;
 using Content.Shared.Examine;
 using Content.Shared.Gravity;
 using Content.Shared.Hands;
@@ -24,17 +19,16 @@ using Content.Shared.Item;
 using Content.Shared.Mech.Components; // Delta-V: Felinids in duffelbags can't shoot.
 using Content.Shared.Popups;
 using Content.Shared.Projectiles;
-using Content.Shared.Stunnable;
 using Content.Shared.Tag;
 using Content.Shared.Throwing;
 using Content.Shared.Timing;
 using Content.Shared.Verbs;
 using Content.Shared.Weapons.Hitscan.Components;
+using Content.Shared.Weapons.Hitscan.Events;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
-using Content.Shared.Weapons.Reflect;
 using Content.Shared.Whitelist;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
@@ -53,7 +47,6 @@ using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using Robust.Shared.Spawners;
 using Content.Shared.Inventory; // Mono
-using Content.Shared.Interaction;
 
 namespace Content.Shared.Weapons.Ranged.Systems;
 
@@ -85,11 +78,9 @@ public abstract partial class SharedGunSystem : EntitySystem
     [Dependency] protected ThrowingSystem ThrowingSystem = default!;
     [Dependency] private   UseDelaySystem _useDelay = default!;
     [Dependency] private EntityWhitelistSystem _whitelistSystem = default!;
-    [Dependency] private StaminaSystem _stamina = default!;
-    [Dependency] private SharedStunSystem _stun = default!;
-    [Dependency] private SharedColorFlashEffectSystem _color = default!;
     [Dependency] private SharedCameraRecoilSystem _recoil = default!;
     [Dependency] private IConfigurationManager _config = default!;
+    [Dependency] private SharedMapSystem _mapSystem = default!;
 
     protected EntityQuery<PhysicsComponent> _physQuery; // Mono
     protected EntityQuery<ProjectileComponent> _projQuery; // Mono
@@ -162,32 +153,6 @@ public abstract partial class SharedGunSystem : EntitySystem
             component.NextFire = melee.NextAttack;
             EntityManager.DirtyField(uid, component, nameof(GunComponent.NextFire));
         }
-    }
-
-    private void OnShootRequest(RequestShootEvent msg, EntitySessionEventArgs args)
-    {
-        var user = args.SenderSession.AttachedEntity;
-
-        if (user == null || !_combatMode.IsInCombatMode(user))
-            return;
-
-        if (TryComp<MechPilotComponent>(user.Value, out var mechPilot))
-            user = mechPilot.Mech;
-
-        if (!TryGetGun(user.Value, out var ent, out var gun) ||
-            HasComp<ItemComponent>(user))
-            return;
-
-        if (ent != GetEntity(msg.Gun))
-            return;
-
-        gun.ShootCoordinates = GetCoordinates(msg.Coordinates);
-        // Goob edit start
-        var potentialTarget = GetEntity(msg.Target);
-        if (gun.Target == null || !gun.BurstActivated || !gun.LockOnTargetBurst)
-            gun.Target = potentialTarget;
-        // Goob edit end
-        AttemptShoot(user.Value, ent, gun);
     }
 
     private void OnStopShootRequest(RequestStopShootEvent ev, EntitySessionEventArgs args)
@@ -327,19 +292,19 @@ public abstract partial class SharedGunSystem : EntitySystem
         autoShoot.User = user;
     }
 
-    protected void AttemptShoot(EntityUid user, EntityUid gunUid, GunComponent gun)
+    protected List<EntityUid>? AttemptShoot(EntityUid user, EntityUid gunUid, GunComponent gun, List<int>? predictedProjectiles = null, ICommonSession? userSession = null)
     {
         if (_autoShootGunQuery.TryComp(gunUid, out var auto) && !auto.CanFire && auto.RemainingTime <= TimeSpan.Zero) // Frontier // Mono
-            return; // Frontier
+            return null; // Frontier
 
         if (gun.FireRateModified <= 0f ||
             !_actionBlockerSystem.CanAttack(user))
-            return;
+            return null;
 
         var toCoordinates = gun.ShootCoordinates;
 
         if (toCoordinates == null)
-            return;
+            return null;
 
         var curTime = Timing.CurTime;
 
@@ -351,16 +316,16 @@ public abstract partial class SharedGunSystem : EntitySystem
         };
         RaiseLocalEvent(gunUid, ref prevention);
         if (prevention.Cancelled)
-            return;
+            return null;
 
         RaiseLocalEvent(user, ref prevention);
         if (prevention.Cancelled)
-            return;
+            return null;
 
         // Need to do this to play the clicking sound for empty automatic weapons
         // but not play anything for burst fire.
         if (gun.NextFire > curTime)
-            return;
+            return null;
 
         var fireRate = TimeSpan.FromSeconds(1f / gun.FireRateModified);
 
@@ -424,11 +389,11 @@ public abstract partial class SharedGunSystem : EntitySystem
             gun.BurstShotsCount = 0;
             gun.ShotCounter = 0;
             gun.NextFire = TimeSpan.FromSeconds(Math.Max(lastFire.TotalSeconds + SafetyNextFire, gun.NextFire.TotalSeconds));
-            return;
+            return null;
         }
 
         if (!Timing.IsFirstTimePredicted)
-            return;
+            return null;
 
         var fromCoordinates = Transform(user).Coordinates;
         // Remove ammo
@@ -499,193 +464,14 @@ public abstract partial class SharedGunSystem : EntitySystem
         }
 
         // Shoot confirmed - sounds also played here in case it's invalid (e.g. cartridge already spent).
-        var projectiles = Shoot(gunUid, gun, ev.Ammo, fromCoordinates, toCoordinates.Value, out var userImpulse, user, throwItems: attemptEv.ThrowItems, predictedProjectiles, userSession);
-        var shotEv = new GunShotEvent(user, ev.Ammo);
+        var projectiles = Shoot(gunUid, gun, ev.Ammo, fromCoordinates, toCoordinates.Value, out _, user, attemptEv.ThrowItems, predictedProjectiles, userSession);
+        var shotEv = new GunShotEvent(user, ev.Ammo, toCoordinates.Value); // Mono - pass coordinates
         RaiseLocalEvent(gunUid, ref shotEv);
 
-        if (userImpulse && TryComp<PhysicsComponent>(user, out var userPhysics))
-        {
-            if (_gravity.IsWeightless(user, userPhysics))
-                CauseImpulse(fromCoordinates, toCoordinates.Value, user, userPhysics);
-        }
-
-        Dirty(gunUid, gun);
-        UpdateAmmoCount(gunUid); //GoobStation - Multishot
+        CauseImpulse(toCoordinates.Value, (gunUid, gun), ev.Ammo.Count);
         return projectiles;
     }
 
-    private List<EntityUid>? AttemptShoot(EntityUid user, EntityUid gunUid, GunComponent gun, List<int>? predictedProjectiles = null, ICommonSession? userSession = null)
-    {
-        if (gun.FireRateModified <= 0f ||
-            !_actionBlockerSystem.CanAttack(user))
-            return null;
-
-        var toCoordinates = gun.ShootCoordinates;
-
-        if (toCoordinates == null)
-            return null;
-
-        var curTime = Timing.CurTime;
-
-        // check if anything wants to prevent shooting
-        var prevention = new ShotAttemptedEvent
-        {
-            User = user,
-            Used = (gunUid, gun)
-        };
-        RaiseLocalEvent(gunUid, ref prevention);
-        if (prevention.Cancelled)
-            return null;
-
-        RaiseLocalEvent(user, ref prevention);
-        if (prevention.Cancelled)
-            return null;
-
-        // Need to do this to play the clicking sound for empty automatic weapons
-        // but not play anything for burst fire.
-        if (gun.NextFire > curTime)
-            return null;
-
-        var fireRate = TimeSpan.FromSeconds(1f / gun.FireRateModified);
-
-        if (gun.SelectedMode == SelectiveFire.Burst || gun.BurstActivated)
-            fireRate = TimeSpan.FromSeconds(1f / gun.BurstFireRate);
-
-        // First shot
-        // Previously we checked shotcounter but in some cases all the bullets got dumped at once
-        // curTime - fireRate is insufficient because if you time it just right you can get a 3rd shot out slightly quicker.
-        if (gun.NextFire < curTime - fireRate || gun.ShotCounter == 0 && gun.NextFire < curTime)
-            gun.NextFire = curTime;
-
-        var shots = 0;
-        var lastFire = gun.NextFire;
-
-        while (gun.NextFire <= curTime)
-        {
-            gun.NextFire += fireRate;
-            shots++;
-        }
-
-        // NextFire has been touched regardless so need to dirty the gun.
-        EntityManager.DirtyField(gunUid, gun, nameof(GunComponent.NextFire));
-
-        // Get how many shots we're actually allowed to make, due to clip size or otherwise.
-        // Don't do this in the loop so we still reset NextFire.
-        if (!gun.BurstActivated)
-        {
-            switch (gun.SelectedMode)
-            {
-                case SelectiveFire.SemiAuto:
-                    shots = Math.Min(shots, 1 - gun.ShotCounter);
-                    break;
-                case SelectiveFire.Burst:
-                    shots = Math.Min(shots, gun.ShotsPerBurstModified - gun.ShotCounter);
-                    break;
-                case SelectiveFire.FullAuto:
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException($"No implemented shooting behavior for {gun.SelectedMode}!");
-            }
-        } else
-        {
-            shots = Math.Min(shots, gun.ShotsPerBurstModified - gun.ShotCounter);
-        }
-
-        var attemptEv = new AttemptShootEvent(user, null);
-        RaiseLocalEvent(gunUid, ref attemptEv);
-
-        if (attemptEv.Cancelled)
-        {
-            if (attemptEv.Message != null)
-            {
-                PopupSystem.PopupClient(attemptEv.Message, gunUid, user);
-            }
-            gun.BurstActivated = false;
-            gun.BurstShotsCount = 0;
-            gun.NextFire = TimeSpan.FromSeconds(Math.Max(lastFire.TotalSeconds + SafetyNextFire, gun.NextFire.TotalSeconds));
-            return null;
-        }
-
-        if (!Timing.IsFirstTimePredicted)
-            return null;
-
-        var fromCoordinates = Transform(user).Coordinates;
-        // Remove ammo
-        var ev = new TakeAmmoEvent(shots, new List<(EntityUid? Entity, IShootable Shootable)>(), fromCoordinates, user);
-
-        // Listen it just makes the other code around it easier if shots == 0 to do this.
-        if (shots > 0)
-            RaiseLocalEvent(gunUid, ev);
-
-        DebugTools.Assert(ev.Ammo.Count <= shots);
-        DebugTools.Assert(shots >= 0);
-        UpdateAmmoCount(gunUid);
-
-        // Even if we don't actually shoot update the ShotCounter. This is to avoid spamming empty sounds
-        // where the gun may be SemiAuto or Burst.
-        gun.ShotCounter += shots;
-        EntityManager.DirtyField(gunUid, gun, nameof(GunComponent.ShotCounter));
-
-        if (ev.Ammo.Count <= 0)
-        {
-            // triggers effects on the gun if it's empty
-            var emptyGunShotEvent = new OnEmptyGunShotEvent();
-            RaiseLocalEvent(gunUid, ref emptyGunShotEvent);
-
-            gun.BurstActivated = false;
-            gun.BurstShotsCount = 0;
-            gun.NextFire += TimeSpan.FromSeconds(gun.BurstCooldown);
-
-            // Play empty gun sounds if relevant
-            // If they're firing an existing clip then don't play anything.
-            if (shots > 0)
-            {
-                if (ev.Reason != null && Timing.IsFirstTimePredicted)
-                {
-                    PopupSystem.PopupCursor(ev.Reason);
-                }
-
-                // Don't spam safety sounds at gun fire rate, play it at a reduced rate.
-                // May cause prediction issues? Needs more tweaking
-                gun.NextFire = TimeSpan.FromSeconds(Math.Max(lastFire.TotalSeconds + SafetyNextFire, gun.NextFire.TotalSeconds));
-                Audio.PlayPredicted(gun.SoundEmpty, gunUid, user);
-                return null;
-            }
-
-            return null;
-        }
-
-        // Handle burstfire
-        if (gun.SelectedMode == SelectiveFire.Burst)
-        {
-            gun.BurstActivated = true;
-        }
-        if (gun.BurstActivated)
-        {
-            gun.BurstShotsCount += shots;
-            if (gun.BurstShotsCount >= gun.ShotsPerBurstModified)
-            {
-                gun.NextFire += TimeSpan.FromSeconds(gun.BurstCooldown);
-                gun.BurstActivated = false;
-                gun.BurstShotsCount = 0;
-            }
-        }
-
-        // Shoot confirmed - sounds also played here in case it's invalid (e.g. cartridge already spent).
-        var projectiles = Shoot(gunUid, gun, ev.Ammo, fromCoordinates, toCoordinates.Value, out var userImpulse, user, throwItems: attemptEv.ThrowItems, predictedProjectiles, userSession);
-        var shotEv = new GunShotEvent(user, ev.Ammo);
-        RaiseLocalEvent(gunUid, ref shotEv);
-
-        if (userImpulse && TryComp<PhysicsComponent>(user, out var userPhysics))
-        {
-            if (_gravity.IsWeightless(user, userPhysics))
-                CauseImpulse(fromCoordinates, toCoordinates.Value, user, userPhysics);
-        }
-
-        Dirty(gunUid, gun);
-        UpdateAmmoCount(gunUid); //GoobStation - Multishot
-        return projectiles;
-    }
     public void Shoot(
         EntityUid gunUid,
         GunComponent gun,
@@ -714,67 +500,57 @@ public abstract partial class SharedGunSystem : EntitySystem
     {
         userImpulse = true;
 
-        // Check for clumsy interactions using the event system
-        if (user != null)
+        // Triad: server only, handlers like clumsy roll unpredicted random
+        if (user != null && _netManager.IsServer)
         {
-            var beforeGunShotEvent = new SelfBeforeGunShotEvent(user.Value, (gunUid, gun), ammo);
-            RaiseLocalEvent(user.Value, beforeGunShotEvent);
-
-            if (beforeGunShotEvent.Cancelled)
+            var selfEvent = new SelfBeforeGunShotEvent(user.Value, (gunUid, gun), ammo);
+            RaiseLocalEvent(user.Value, selfEvent);
+            if (selfEvent.Cancelled)
             {
                 userImpulse = false;
                 return null;
             }
         }
 
-        var fromMap = fromCoordinates.ToMap(EntityManager, TransformSystem);
-        var toMap = toCoordinates.ToMapPos(EntityManager, TransformSystem);
+        // Triad: the client only spawns projectiles for the local player's own shot request
+        var spawn = _netManager.IsServer || GunPrediction && userSession != null;
+
+        var fromMap = TransformSystem.ToMapCoordinates(fromCoordinates);
+        var toMap = TransformSystem.ToMapCoordinates(toCoordinates).Position;
         var mapDirection = toMap - fromMap.Position;
         var mapAngle = mapDirection.ToAngle();
-        var angle = GetRecoilAngle(Timing.CurTime, gun, mapDirection.ToAngle());
 
         // If applicable, this ensures the projectile is parented to grid on spawn, instead of the map.
-        var fromEnt = MapManager.TryFindGridAt(fromMap, out var gridUid, out var grid)
-            ? fromCoordinates.WithEntityId(gridUid, EntityManager)
-            : new EntityCoordinates(MapManager.GetMapEntityId(fromMap.MapId), fromMap.Position);
+        var fromEnt = _mapSystem.TryFindGridAt(fromMap, out var gridUid, out _)
+            ? TransformSystem.WithEntityId(fromCoordinates, gridUid)
+            : TransformSystem.ToCoordinates(fromMap);
 
-        // Update shot based on the recoil
-        toMap = fromMap.Position + angle.ToVec() * mapDirection.Length();
-        mapDirection = toMap - fromMap.Position;
-        var gunVelocity = Physics.GetMapLinearVelocity(fromEnt);
+        // get gun's fromEnt-relative velocity
+        var gunVelocity = Physics.GetMapLinearVelocity(gunUid) - Physics.GetMapLinearVelocity(fromEnt);
 
-        // I must be high because this was getting tripped even when true.
-        // DebugTools.Assert(direction != Vector2.Zero);
         var shotProjectiles = new List<EntityUid>(ammo.Count);
+        var predictedSlots = new List<EntityUid>(ammo.Count);
+        var shotIndex = 0;
+        var rng = new Xoroshiro64S(((long) Timing.CurTick.Value << 32) | (uint) GetNetEntity(gunUid).Id);
 
-        void MarkPredicted(EntityUid projectile, int index)
-        {
-            if (!GunPrediction)
-                return;
-
-            if (predictedProjectiles == null || userSession == null)
-                return;
-
-            if (predictedProjectiles.TryGetValue(index, out var predicted))
-            {
-                var comp = new PredictedProjectileServerComponent
-                {
-                    Shooter = userSession,
-                    ClientId = predicted,
-                    ClientEnt = user,
-                };
-                AddComp(projectile, comp, true);
-                Dirty(projectile, comp);
-            }
-        }
-
+        var offset = -1f; // Mono
         foreach (var (ent, shootable) in ammo)
         {
+            offset = offset == -1f ? 0f : offset + 1f / ammo.Count;
+            // Mono - move into foreach
+            var angle = GetRecoilAngle(Timing.CurTime, gun, mapDirection.ToAngle(), ref rng);
+            // Update shot based on the recoil
+            toMap = fromMap.Position + angle.ToVec() * mapDirection.Length();
+            mapDirection = toMap - fromMap.Position;
+
             // pneumatic cannon doesn't shoot bullets it just throws them, ignore ammo handling
             if (throwItems && ent != null)
             {
                 Recoil(user, mapDirection, gun.CameraRecoilScalarModified);
-                ShootOrThrow(ent.Value, mapDirection, gunVelocity, gun, gunUid, user);
+                if (_netManager.IsServer)
+                    ShootOrThrow(ent.Value, mapDirection, gunVelocity, gun, gunUid, user, offset);
+                else
+                    DropClientAmmo(ent.Value);
                 continue;
             }
 
@@ -782,32 +558,27 @@ public abstract partial class SharedGunSystem : EntitySystem
             {
                 // Cartridge shoots something else
                 case CartridgeAmmoComponent cartridge:
-                    if (!cartridge.Spent)
+                    var fired = !cartridge.Spent;
+                    if (fired)
                     {
-                        if (_netManager.IsServer || GunPrediction)
+                        if (spawn)
                         {
                             var uid = Spawn(cartridge.Prototype, fromEnt);
-                            shotProjectiles.Add(uid);
-                            CreateAndFireProjectiles(uid, cartridge);
+                            CreateAndFireProjectiles(uid, cartridge, offset);
 
                             RaiseLocalEvent(ent!.Value, new AmmoShotEvent()
                             {
                                 FiredProjectiles = shotProjectiles,
                             });
-
-                            SetCartridgeSpent(ent.Value, cartridge, true);
-
-                            if (cartridge.DeleteOnSpawn &&
-                                (_netManager.IsServer || IsClientSide(ent.Value)))
-                            {
-                                Del(ent.Value);
-                            }
                         }
                         else
                         {
                             MuzzleFlash(gunUid, cartridge, mapDirection.ToAngle(), user);
                             Audio.PlayPredicted(gun.SoundGunshotModified, gunUid, user);
                         }
+
+                        SetCartridgeSpent(ent!.Value, cartridge, true);
+                        Recoil(user, mapDirection, gun.CameraRecoilScalarModified);
                     }
                     else
                     {
@@ -815,161 +586,91 @@ public abstract partial class SharedGunSystem : EntitySystem
                         Audio.PlayPredicted(gun.SoundEmpty, gunUid, user);
                     }
 
-                    Recoil(user, mapDirection, gun.CameraRecoilScalarModified);
+                    if (_netManager.IsClient)
+                    {
+                        if (IsClientSide(ent!.Value))
+                            Del(ent.Value);
+                        break;
+                    }
+
+                    if (fired && cartridge.DeleteOnSpawn)
+                    {
+                        Del(ent!.Value);
+                        break;
+                    }
 
                     // Something like ballistic might want to leave it in the container still
                     if (!cartridge.DeleteOnSpawn && !Containers.IsEntityInContainer(ent!.Value))
-                        EjectCartridge(ent.Value, angle);
+                        EjectCartridge(ent.Value, angle, false); //Mono: false: prevents shotguns from overlapping ejection sound
 
-                    if (IsClientSide(ent!.Value))
-                        Del(ent.Value);
-                    else
-                        Dirty(ent!.Value, cartridge);
+                    Dirty(ent!.Value, cartridge);
                     break;
                 // Ammo shoots itself
                 case AmmoComponent newAmmo:
-                    if (_netManager.IsServer || GunPrediction)
+                    if (ent == null)
+                        break;
+
+                    if (spawn)
                     {
-                        shotProjectiles.Add(ent!.Value);
-                        CreateAndFireProjectiles(ent.Value, newAmmo);
+                        CreateAndFireProjectiles(ent.Value, newAmmo, offset);
                     }
                     else
                     {
                         MuzzleFlash(gunUid, newAmmo, mapDirection.ToAngle(), user);
                         Audio.PlayPredicted(gun.SoundGunshotModified, gunUid, user);
+                        DropClientAmmo(ent.Value);
                     }
 
                     Recoil(user, mapDirection, gun.CameraRecoilScalarModified);
-
-                    // Note: CreateAndFireProjectiles handles MarkPredicted internally and may delete the entity (spread projectiles)
-                    // For non-spread AmmoComponent projectiles, the entity shoots itself and becomes the projectile
-                    // Don't delete it if it's still valid and has a ProjectileComponent (it's now flying as a projectile)
-                    if (Exists(ent!.Value) && !HasComp<ProjectileComponent>(ent.Value))
-                    {
-                        if (IsClientSide(ent.Value))
-                            Del(ent.Value);
-                        else if (_netManager.IsClient)
-                            RemoveShootable(ent.Value);
-                    }
                     break;
-                case HitscanPrototype hitscan:
-                    EntityUid? lastHit = null;
 
-                    var from = fromMap;
-                    // can't use map coords above because funny FireEffects
-                    var fromEffect = fromCoordinates;
-                    var dir = mapDirection.Normalized();
-
-                    //in the situation when user == null, means that the cannon fires on its own (via signals). And we need the gun to not fire by itself in this case
-                    var lastUser = user ?? gunUid;
-
-                    if (hitscan.Reflective != ReflectType.None)
-                    {
-                        for (var reflectAttempt = 0; reflectAttempt < 3; reflectAttempt++)
-                        {
-                            var ray = new CollisionRay(from.Position, dir, hitscan.CollisionMask);
-                            var rayCastResults =
-                                Physics.IntersectRay(from.MapId, ray, hitscan.MaxLength, lastUser, false).ToList();
-                            if (!rayCastResults.Any())
-                                break;
-
-                            var result = rayCastResults[0];
-
-                            // Check if laser is shot from in a container
-                            if (!Containers.IsEntityOrParentInContainer(lastUser))
-                            {
-                                // Checks if the laser should pass over unless targeted by its user
-                                foreach (var collide in rayCastResults)
-                                {
-                                    if (collide.HitEntity != gun.Target &&
-                                        CompOrNull<RequireProjectileTargetComponent>(collide.HitEntity)?.Active == true)
-                                    {
-                                        continue;
-                                    }
-
-                                    result = collide;
-                                    break;
-                                }
-                            }
-
-                            var hit = result.HitEntity;
-                            lastHit = hit;
-
-                            FireEffects(fromEffect, result.Distance, dir.Normalized().ToAngle(), hitscan, hit);
-
-                            var ev = new HitScanReflectAttemptEvent(user, gunUid, hitscan.Reflective, dir, false);
-                            RaiseLocalEvent(hit, ref ev);
-
-                            if (!ev.Reflected)
-                                break;
-
-                            fromEffect = Transform(hit).Coordinates;
-                            from = fromEffect.ToMap(EntityManager, TransformSystem);
-                            dir = ev.Direction;
-                            lastUser = hit;
-                        }
-                    }
-
-                    if (lastHit != null)
-                    {
-                        var hitEntity = lastHit.Value;
-                        if (hitscan.StaminaDamage > 0f)
-                            _stamina.TakeStaminaDamage(hitEntity, hitscan.StaminaDamage, source: user);
-
-                        var dmg = hitscan.Damage;
-
-                        var hitName = ToPrettyString(hitEntity);
-                        if (dmg != null)
-                            dmg = Damageable.TryChangeDamage(hitEntity, dmg, origin: user, tool: ent);
-
-                        // check null again, as TryChangeDamage returns modified damage values
-                        if (dmg != null)
-                        {
-                            if (!Deleted(hitEntity))
-                            {
-                                if (dmg.AnyPositive())
-                                {
-                                    _color.RaiseEffect(Color.Red, new List<EntityUid>() { hitEntity }, Filter.Pvs(hitEntity, entityManager: EntityManager));
-                                }
-
-                                // TODO get fallback position for playing hit sound.
-                                PlayImpactSound(hitEntity, dmg, hitscan.Sound, hitscan.ForceSound);
-                            }
-
-                            if (user != null)
-                            {
-                                Logs.Add(LogType.HitScanHit,
-                                    $"{ToPrettyString(user.Value):user} hit {hitName:target} using hitscan and dealt {dmg.GetTotal():damage} damage");
-                            }
-                            else
-                            {
-                                Logs.Add(LogType.HitScanHit,
-                                    $"{hitName:target} hit by hitscan dealing {dmg.GetTotal():damage} damage");
-                            }
-                        }
-                    }
-                    else
-                    {
-                        FireEffects(fromEffect, hitscan.MaxLength, dir.ToAngle(), hitscan);
-                    }
+                case HitscanAmmoComponent hitscanammo:
+                    if (ent == null)
+                        break;
 
                     Audio.PlayPredicted(gun.SoundGunshotModified, gunUid, user);
                     Recoil(user, mapDirection, gun.CameraRecoilScalarModified);
+
+                    if (_netManager.IsClient)
+                    {
+                        if (IsClientSide(ent.Value))
+                            Del(ent.Value);
+                        break;
+                    }
+
+                    var hitscanEv = new HitscanTraceEvent
+                    {
+                        FromCoordinates = fromCoordinates,
+                        ShotDirection = mapDirection.Normalized(),
+                        Gun = gunUid,
+                        Shooter = user,
+                        Target = gun.Target,
+                    };
+                    RaiseLocalEvent(ent.Value, ref hitscanEv);
+
+                    // Mono start
+                    Spawn(hitscanammo.CasingPrototype, fromEnt);
+                    Del(ent);
+                    // Mono end
                     break;
+
                 default:
                     throw new ArgumentOutOfRangeException();
             }
         }
 
-        RaiseLocalEvent(gunUid, new AmmoShotEvent()
+        if (spawn)
         {
-            FiredProjectiles = shotProjectiles,
-        });
+            RaiseLocalEvent(gunUid, new AmmoShotEvent()
+            {
+                FiredProjectiles = shotProjectiles,
+            });
+        }
 
-        void CreateAndFireProjectiles(EntityUid ammoEnt, AmmoComponent ammoComp)
+        return _netManager.IsClient ? predictedSlots : shotProjectiles;
+
+        void CreateAndFireProjectiles(EntityUid ammoEnt, AmmoComponent ammoComp, float offset = 0f)
         {
-            predictedProjectiles ??= new List<int>();
-            MarkPredicted(ammoEnt, 0);
             if (TryComp<ProjectileSpreadComponent>(ammoEnt, out var ammoSpreadComp))
             {
                 var spreadEvent = new GunGetAmmoSpreadEvent(ammoSpreadComp.Spread);
@@ -978,52 +679,104 @@ public abstract partial class SharedGunSystem : EntitySystem
                 var angles = LinearSpread(mapAngle - spreadEvent.Spread / 2,
                     mapAngle + spreadEvent.Spread / 2, ammoSpreadComp.Count);
 
-                // Spawn all projectiles from the Proto, not the spread entity itself
-                for (var i = 0; i < ammoSpreadComp.Count; i++)
+                FireProjectile(ammoEnt, angles[0].ToVec(), offset);
+
+                for (var i = 1; i < ammoSpreadComp.Count; i++)
                 {
                     var newuid = Spawn(ammoSpreadComp.Proto, fromEnt);
-                    ShootOrThrow(newuid, angles[i].ToVec(), gunVelocity, gun, gunUid, user);
-                    shotProjectiles.Add(newuid);
-                    MarkPredicted(newuid, i);
+                    FireProjectile(newuid, angles[i].ToVec(), offset);
                 }
-
-                // Delete the spread entity as it's only a spawner, not meant to be shot
-                if (_netManager.IsServer || IsClientSide(ammoEnt))
-                    Del(ammoEnt);
             }
             else
             {
-                ShootOrThrow(ammoEnt, mapDirection, gunVelocity, gun, gunUid, user);
-                shotProjectiles.Add(ammoEnt);
+                FireProjectile(ammoEnt, mapDirection, offset);
             }
 
             MuzzleFlash(gunUid, ammoComp, mapDirection.ToAngle(), user);
             Audio.PlayPredicted(gun.SoundGunshotModified, gunUid, user);
         }
 
-        return shotProjectiles;
+        // Triad: every projectile takes the next index, so client and server slots line up.
+        // The client puts an invalid uid in a slot it did not predict.
+        void FireProjectile(EntityUid uid, Vector2 direction, float offset)
+        {
+            var index = shotIndex++;
+            var predictable = IsPredictableProjectile(uid);
+
+            // TODO remove gun prediction debug log
+            if (userSession != null || HasComp<ActorComponent>(user))
+            {
+                _projQuery.TryComp(uid, out var debugProj);
+                Log.Info($"[GunPred] {(_netManager.IsServer ? "server" : "client")} tick {Timing.CurTick} gun {ToPrettyString(gunUid)} slot {index} proj {ToPrettyString(uid)} " +
+                         $"session {userSession != null} predictable {predictable} clientSide {IsClientSide(uid)} " +
+                         $"deleteOnCollide {debugProj?.DeleteOnCollide} penetration {debugProj?.PenetrationThreshold} embeddable {HasComp<EmbeddableProjectileComponent>(uid)} " +
+                         $"ids [{(predictedProjectiles == null ? "null" : string.Join(",", predictedProjectiles))}]");
+            }
+
+            if (_netManager.IsClient && (!predictable || !IsClientSide(uid)))
+            {
+                predictedSlots.Add(EntityUid.Invalid);
+                DropClientAmmo(uid);
+                return;
+            }
+
+            ShootOrThrow(uid, direction, gunVelocity, gun, gunUid, user, offset);
+            shotProjectiles.Add(uid);
+            predictedSlots.Add(uid);
+
+            if (predictable)
+                MarkPredicted(uid, index);
+        }
+
+        void MarkPredicted(EntityUid projectile, int index)
+        {
+            if (_netManager.IsClient)
+                return;
+
+            if (!GunPrediction || predictedProjectiles == null || userSession == null ||
+                index >= predictedProjectiles.Count || predictedProjectiles[index] <= 0)
+            {
+                // TODO remove gun prediction debug log
+                Log.Info($"[GunPred] server NOT tagged {ToPrettyString(projectile)} slot {index}: prediction {GunPrediction} session {userSession != null} " +
+                         $"ids [{(predictedProjectiles == null ? "null" : string.Join(",", predictedProjectiles))}]");
+                return;
+            }
+
+            var comp = new PredictedProjectileServerComponent
+            {
+                Shooter = userSession,
+                ClientId = predictedProjectiles[index],
+                ClientEnt = userSession.AttachedEntity ?? user,
+            };
+            AddComp(projectile, comp, true);
+            Dirty(projectile, comp);
+
+            // TODO remove gun prediction debug log
+            Log.Info($"[GunPred] server tagged {ToPrettyString(projectile)} slot {index} clientId {comp.ClientId} clientEnt {ToPrettyString(comp.ClientEnt)}");
+        }
     }
 
-    private Angle GetRecoilAngle(TimeSpan curTime, GunComponent component, Angle direction)
+    /// <summary>
+    /// Triad: projectiles that embed, penetrate or survive a hit stay server-only.
+    /// </summary>
+    private bool IsPredictableProjectile(EntityUid uid)
     {
-        var timeSinceLastFire = (curTime - component.LastFire).TotalSeconds;
-        var newTheta = MathHelper.Clamp(component.CurrentAngle.Theta + component.AngleIncreaseModified.Theta - component.AngleDecayModified.Theta * timeSinceLastFire, component.MinAngleModified.Theta, component.MaxAngleModified.Theta);
-        component.CurrentAngle = new Angle(newTheta);
-        component.LastFire = component.NextFire;
-
-        // Convert it so angle can go either side.
-        long tick = Timing.CurTick.Value;
-        tick = tick << 32;
-        tick = tick | (uint) GetNetEntity(component.Owner).Id;
-        Logger.Info(Timing.CurTick.ToString());
-        var random = new Xoroshiro64S(tick).NextFloat(-0.5f, 0.5f);
-        var spread = component.CurrentAngle.Theta * random;
-        var angle = new Angle(direction.Theta + component.CurrentAngle.Theta * random);
-        DebugTools.Assert(spread <= component.MaxAngleModified.Theta);
-        return angle;
+        return _projQuery.TryComp(uid, out var projectile) &&
+               projectile.DeleteOnCollide &&
+               projectile.PenetrationThreshold == 0 &&
+               !HasComp<EmbeddableProjectileComponent>(uid);
     }
 
-    private void ShootOrThrow(EntityUid uid, Vector2 mapDirection, Vector2 gunVelocity, GunComponent gun, EntityUid gunUid, EntityUid? user)
+    private void DropClientAmmo(EntityUid uid)
+    {
+        if (IsClientSide(uid))
+            Del(uid);
+        else
+            RemoveShootable(uid);
+    }
+
+    private void ShootOrThrow(EntityUid uid, Vector2 mapDirection, Vector2 gunVelocity, GunComponent gun, EntityUid gunUid, EntityUid? user,
+                              float offset = 0f) // Mono - add offset
     {
         if (gun.Target is { } target && !TerminatingOrDeleted(target))
         {
@@ -1033,90 +786,17 @@ public abstract partial class SharedGunSystem : EntitySystem
         }
 
         // Do a throw
-        if (!HasComp<ProjectileComponent>(uid))
+        if (!_projQuery.TryComp(uid, out var projectileComp))
         {
-            // Remove shootable components on client side for prediction, similar to AmmoComponent handling
-            if (_netManager.IsClient && !GunPrediction)
-                RemoveShootable(uid);
-
-            // Ensure thrown items are removed from containers so they're visible
-            // On the client during prediction, items may still be in containers from OnContainerTakeAmmo
-            if (Containers.TryGetContainingContainer(uid, out var container))
-            {
-                Containers.Remove(uid, container);
-            }
-
+            RemoveShootable(uid);
             // TODO: Someone can probably yeet this a billion miles so need to pre-validate input somewhere up the call stack.
             ThrowingSystem.TryThrow(uid, mapDirection, gun.ProjectileSpeedModified, user);
             return;
         }
-        ShootProjectile(uid, mapDirection, gunVelocity, gunUid, user, gun.ProjectileSpeedModified);
+
+        projectileComp.Damage *= gun.DamageModifier;
+        ShootProjectile(uid, mapDirection, gunVelocity, gunUid, user, gun.ProjectileSpeedModified, offset); // Mono - add offset
     }
-
-    #region Hitscan effects
-
-    private void FireEffects(EntityCoordinates fromCoordinates, float distance, Angle mapDirection, HitscanPrototype hitscan, EntityUid? hitEntity = null)
-    {
-        // Lord
-        // Forgive me for the shitcode I am about to do
-        // Effects tempt me not
-        var sprites = new List<(NetCoordinates coordinates, Angle angle, SpriteSpecifier sprite, float scale)>();
-        var gridUid = fromCoordinates.GetGridUid(EntityManager);
-        var angle = mapDirection;
-
-        // We'll get the effects relative to the grid / map of the firer
-        // Look you could probably optimise this a bit with redundant transforms at this point.
-        var xformQuery = GetEntityQuery<TransformComponent>();
-
-        if (xformQuery.TryGetComponent(gridUid, out var gridXform))
-        {
-            var (_, gridRot, gridInvMatrix) = TransformSystem.GetWorldPositionRotationInvMatrix(gridXform, xformQuery);
-
-            fromCoordinates = new EntityCoordinates(gridUid.Value,
-                Vector2.Transform(fromCoordinates.ToMapPos(EntityManager, TransformSystem), gridInvMatrix));
-
-            // Use the fallback angle I guess?
-            angle -= gridRot;
-        }
-
-        if (distance >= 1f)
-        {
-            if (hitscan.MuzzleFlash != null)
-            {
-                var coords = fromCoordinates.Offset(angle.ToVec().Normalized() / 2);
-                var netCoords = GetNetCoordinates(coords);
-
-                sprites.Add((netCoords, angle, hitscan.MuzzleFlash, 1f));
-            }
-
-            if (hitscan.TravelFlash != null)
-            {
-                var coords = fromCoordinates.Offset(angle.ToVec() * (distance + 0.5f) / 2);
-                var netCoords = GetNetCoordinates(coords);
-
-                sprites.Add((netCoords, angle, hitscan.TravelFlash, distance - 1.5f));
-            }
-        }
-
-        if (hitscan.ImpactFlash != null)
-        {
-            var coords = fromCoordinates.Offset(angle.ToVec() * distance);
-            var netCoords = GetNetCoordinates(coords);
-
-            sprites.Add((netCoords, angle.FlipPositive(), hitscan.ImpactFlash, 1f));
-        }
-
-        if (_netManager.IsServer && sprites.Count > 0)
-        {
-            RaiseNetworkEvent(new HitscanEvent
-            {
-                Sprites = sprites,
-            }, Filter.Pvs(fromCoordinates, entityMan: EntityManager));
-        }
-    }
-
-    #endregion
-
 
     /// <summary>
     /// Gets a linear spread of angles between start and end.
@@ -1135,6 +815,21 @@ public abstract partial class SharedGunSystem : EntitySystem
         }
 
         return angles;
+    }
+
+    private Angle GetRecoilAngle(TimeSpan curTime, GunComponent component, Angle direction, ref Xoroshiro64S rng)
+    {
+        var timeSinceLastFire = (curTime - component.LastFire).TotalSeconds;
+        var newTheta = MathHelper.Clamp(component.CurrentAngle.Theta + component.AngleIncreaseModified.Theta - component.AngleDecayModified.Theta * timeSinceLastFire, component.MinAngleModified.Theta, component.MaxAngleModified.Theta);
+        component.CurrentAngle = new Angle(newTheta);
+        component.LastFire = component.NextFire;
+
+        // Convert it so angle can go either side.
+        var random = rng.NextFloat(-0.5f, 0.5f);
+        var spread = component.CurrentAngle.Theta * random;
+        var angle = new Angle(direction.Theta + component.CurrentAngle.Theta * random);
+        DebugTools.Assert(spread <= component.MaxAngleModified.Theta);
+        return angle;
     }
 
     public void PlayImpactSound(EntityUid otherEntity, DamageSpecifier? modifiedDamage, SoundSpecifier? weaponSound, bool forceWeaponSound, Filter? filter = null, EntityUid? projectile = null)
@@ -1188,7 +883,8 @@ public abstract partial class SharedGunSystem : EntitySystem
         _recoil.KickCamera(user.Value, recoil.Normalized() * 0.5f * recoilScalar);
     }
 
-    public virtual void ShootProjectile(EntityUid uid, Vector2 direction, Vector2 gunVelocity, EntityUid gunUid, EntityUid? user = null, float speed = 20f)
+    public virtual void ShootProjectile(EntityUid uid, Vector2 direction, Vector2 gunVelocity, EntityUid gunUid, EntityUid? user = null, float speed = 20f,
+                                        float offset = 0f) // Mono - add offset
     {
         var physics = _physQuery.CompOrNull(uid) ?? EnsureComp<PhysicsComponent>(uid);
         Physics.SetBodyStatus(uid, physics, BodyStatus.InAir);
@@ -1208,7 +904,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         Projectiles.SetShooter(uid, projectile, user ?? gunUid);
         projectile.Weapon = gunUid;
 
-        TransformSystem.SetWorldRotationNoLerp(uid, direction.ToWorldAngle());
+        TransformSystem.SetWorldRotationNoLerp(uid, direction.ToWorldAngle() + projectile.Angle);
     }
 
     public List<EntityUid>? ShootRequested(NetEntity netGun, NetCoordinates coordinates, NetEntity? target, List<int>? projectiles, ICommonSession session)
@@ -1227,7 +923,8 @@ public abstract partial class SharedGunSystem : EntitySystem
             gunUser = mechPilot.Mech;
 
         if (!_combatMode.IsInCombatMode(combatModeEntity) ||
-            !TryGetGun(gunUser, out var ent, out var gun))
+            !TryGetGun(gunUser, out var ent, out var gun) ||
+            HasComp<ItemComponent>(gunUser))
         {
             return null;
         }
@@ -1236,7 +933,11 @@ public abstract partial class SharedGunSystem : EntitySystem
             return null;
 
         gun.ShootCoordinates = GetCoordinates(coordinates);
-        gun.Target = GetEntity(target);
+        // Goob edit start
+        var potentialTarget = GetEntity(target);
+        if (gun.Target == null || !gun.BurstActivated || !gun.LockOnTargetBurst)
+            gun.Target = potentialTarget;
+        // Goob edit end
         return AttemptShoot(gunUser, ent, gun, projectiles, session);
     }
 
@@ -1393,8 +1094,8 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (sprite == null)
             return;
 
-        var ev = new MuzzleFlashEvent(GetNetEntity(gun), sprite, worldAngle);
-        CreateEffect(gun, ev, gun, user);
+        var ev = new MuzzleFlashEvent(GetNetEntity(gun), sprite, worldAngle, component.MuzzleLightColor.ToHex(), component.MuzzleLightRadius, component.MuzzleLightEnergy); // Triad
+        CreateEffect(gun, ev, user);
     }
 
     // Mono - rewritten
@@ -1510,7 +1211,6 @@ public abstract partial class SharedGunSystem : EntitySystem
         }
     }
 
-    protected abstract void CreateEffect(EntityUid gunUid, MuzzleFlashEvent message, EntityUid? user = null, EntityUid? player = null);
     public void SetFireRate(GunComponent component, float fireRate) // Goobstation
     {
         component.FireRate = fireRate;
@@ -1527,8 +1227,6 @@ public abstract partial class SharedGunSystem : EntitySystem
     }
 
     protected abstract void CreateEffect(EntityUid gunUid, MuzzleFlashEvent message, EntityUid? user = null);
-
-    public abstract void PlayImpactSound(EntityUid otherEntity, DamageSpecifier? modifiedDamage, SoundSpecifier? weaponSound, bool forceWeaponSound, Robust.Shared.Player.Filter? filter = null, Entity<ProjectileComponent, PhysicsComponent>? projectile = null);
 
     /// <summary>
     /// Used for animated effects on the client.

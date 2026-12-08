@@ -75,6 +75,9 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
 
     private void OnShootRequest(RequestShootEvent ev, EntitySessionEventArgs args)
     {
+        // TODO remove gun prediction debug log
+        Log.Info($"[GunPred] server got shoot request tick {_timing.CurTick} from {args.SenderSession.Name} ids [{(ev.Shot == null ? "null" : string.Join(",", ev.Shot))}]");
+
         _gun.ShootRequested(ev.Gun, ev.Coordinates, ev.Target, ev.Shot, args.SenderSession);
     }
 

@@ -26,7 +26,6 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
 {
     public const string ProjectileFixture = "projectile";
     [Dependency] private SharedGunSystem _gun = default!;
-    [Dependency] private Robust.Client.Physics.PhysicsSystem _physics = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private ProjectileSystem _projectile = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -50,6 +49,7 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
         SubscribeLocalEvent<PredictedProjectileClientComponent, UpdateIsPredictedEvent>(OnClientProjectileUpdateIsPredicted);
         SubscribeLocalEvent<PredictedProjectileClientComponent, ComponentStartup>(OnClientProjectileStartup);
         SubscribeLocalEvent<PredictedProjectileClientComponent, StartCollideEvent>(OnClientProjectileStartCollide);
+        SubscribeLocalEvent<PredictedProjectileClientComponent, ComponentShutdown>(OnClientProjectileShutdown); // TODO remove gun prediction debug log
 
         SubscribeLocalEvent<PredictedProjectileServerComponent, ComponentStartup>(OnServerProjectileStartup);
 
@@ -85,7 +85,11 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
         if (_timing.IsFirstTimePredicted)
             return;
 
-        _gun.ShootRequested(ev.Gun, ev.Coordinates, ev.Target, null, args.SenderSession);
+        var rerun = _gun.ShootRequested(ev.Gun, ev.Coordinates, ev.Target, null, args.SenderSession);
+
+        // TODO remove gun prediction debug log
+        if (rerun is { Count: > 0 })
+            Log.Info($"[GunPred] client RERUN fired again tick {_timing.CurTick} ids [{string.Join(",", rerun.Select(e => e.Id))}]");
     }
 
     private void OnClientProjectileUpdateIsPredicted(Entity<PredictedProjectileClientComponent> ent, ref UpdateIsPredictedEvent args)
@@ -98,6 +102,15 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
         // Ensure the client's predicted projectile sprite is visible
         if (_spriteQuery.TryComp(ent, out var sprite))
             _sprite.SetVisible((ent.Owner, sprite), true);
+
+        // TODO remove gun prediction debug log
+        Log.Info($"[GunPred] client copy started tick {_timing.CurTick} {ToPrettyString(ent)} firstTime {_timing.IsFirstTimePredicted}");
+    }
+
+    // TODO remove gun prediction debug log
+    private void OnClientProjectileShutdown(Entity<PredictedProjectileClientComponent> ent, ref ComponentShutdown args)
+    {
+        Log.Info($"[GunPred] client copy removed tick {_timing.CurTick} {ToPrettyString(ent)} hit {ent.Comp.Hit}");
     }
 
     private void OnClientProjectileStartCollide(Entity<PredictedProjectileClientComponent> ent, ref StartCollideEvent args)
@@ -151,22 +164,45 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
         var netEnt = GetNetEntity(args.OtherEntity);
         var pos = _transform.GetMapCoordinates(args.OtherEntity);
         var hit = new HashSet<(NetEntity, MapCoordinates)> { (netEnt, pos) };
-        var ev = new PredictedProjectileHitEvent(ent.Owner.Id, hit);
-        RaiseNetworkEvent(ev);
+        ReportHit((ent.Owner, ent.Comp, projectile, physics), hit, args.OtherEntity);
+    }
 
-        _projectile.ProjectileCollide((ent, projectile, physics), args.OtherEntity, null, true);
+    // Triad: one hit per predicted projectile, then it is spent like the server's
+    private void ReportHit(
+        Entity<PredictedProjectileClientComponent, ProjectileComponent, PhysicsComponent> ent,
+        HashSet<(NetEntity, MapCoordinates)> hit,
+        EntityUid target)
+    {
+        var (uid, predicted, projectile, physics) = ent;
+        RaiseNetworkEvent(new PredictedProjectileHitEvent(uid.Id, hit));
+
+        // TODO remove gun prediction debug log
+        Log.Info($"[GunPred] client copy hit tick {_timing.CurTick} {ToPrettyString(uid)} -> {ToPrettyString(target)} firstTime {_timing.IsFirstTimePredicted} inPrediction {_timing.InPrediction}");
+
+        predicted.Hit = true;
+        _projectile.ProjectileCollide((uid, projectile, physics), target, null, true);
+
+        projectile.ProjectileSpent = true;
+        if (projectile.DeleteOnCollide && IsClientSide(uid))
+            QueueDel(uid);
     }
 
     private void OnServerProjectileStartup(Entity<PredictedProjectileServerComponent> ent, ref ComponentStartup args)
     {
+        // TODO remove gun prediction debug log
+        Log.Info($"[GunPred] client got server tag tick {_timing.CurTick} on {ToPrettyString(ent)} clientId {ent.Comp.ClientId} " +
+                 $"clientEnt {ToPrettyString(ent.Comp.ClientEnt)} local {ToPrettyString(_player.LocalEntity)} prediction {GunPrediction} " +
+                 $"ignoreHide {_ignorePredictionHideQuery.HasComp(ent)} hasSprite {_spriteQuery.HasComp(ent)}");
+
         if (!GunPrediction)
             return;
 
-        // Keep the server's projectile visible for the shooter so they can see it
-        // Impact effects will be handled on the server side
-        if (ent.Comp.ClientEnt == _player.LocalEntity && _spriteQuery.TryComp(ent, out var sprite))
+        // The shooter already sees their own predicted copy
+        if (ent.Comp.ClientEnt == _player.LocalEntity &&
+            !_ignorePredictionHideQuery.HasComp(ent) &&
+            _spriteQuery.TryComp(ent, out var sprite))
         {
-            _sprite.SetVisible((ent.Owner, sprite), true);
+            _sprite.SetVisible((ent.Owner, sprite), false);
         }
     }
 
@@ -177,27 +213,31 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
         if (!_timing.IsFirstTimePredicted)
             return;
 
-        // Ensure server projectiles are visible for the shooter
         var serverProjectiles = EntityQueryEnumerator<PredictedProjectileServerComponent, SpriteComponent>();
         while (serverProjectiles.MoveNext(out var uid, out var serverProjectile, out var sprite))
         {
-            if (serverProjectile.ClientEnt == _player.LocalEntity && !sprite.Visible)
-                _sprite.SetVisible((uid, sprite), true);
+            if (GunPrediction &&
+                serverProjectile.ClientEnt == _player.LocalEntity &&
+                sprite.Visible &&
+                !_ignorePredictionHideQuery.HasComp(uid))
+            {
+                // TODO remove gun prediction debug log
+                Log.Info($"[GunPred] client re-hid server bullet tick {_timing.CurTick} {ToPrettyString(uid)} (something made it visible)");
+                _sprite.SetVisible((uid, sprite), false);
+            }
         }
 
         // TODO gun prediction remove this once the client reliably detects collisions
         var projectiles = EntityQueryEnumerator<PredictedProjectileClientComponent, ProjectileComponent, PhysicsComponent>();
         while (projectiles.MoveNext(out var uid, out var predicted, out var projectile, out var physics))
         {
-            if (predicted.Hit)
+            if (predicted.Hit || projectile.ProjectileSpent)
                 continue;
 
-            var contacts = _physics.GetContactingEntities(uid, physics, true);
-            if (contacts.Count == 0)
-                continue;
-
+            // Only the projectile fixture counts, not the fly-by sensor
             if (!TryComp<FixturesComponent>(uid, out var fixtures) ||
-                !fixtures.Fixtures.TryGetValue(ProjectileFixture, out var projectileFixture))
+                !fixtures.Fixtures.TryGetValue(ProjectileFixture, out var projectileFixture) ||
+                projectileFixture.Contacts.Count == 0)
             {
                 continue;
             }
@@ -209,8 +249,12 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
 
             // Filter contacts - matching server-side logic from SharedProjectileSystem.OnStartCollide
             var filteredContacts = new List<EntityUid>();
-            foreach (var contact in contacts)
+            foreach (var contactInfo in projectileFixture.Contacts.Values)
             {
+                var contact = contactInfo.EntityA == uid ? contactInfo.EntityB : contactInfo.EntityA;
+                if (filteredContacts.Contains(contact))
+                    continue;
+
                 // Skip shooter and weapon to prevent immediate collision at spawn point
                 if (projectile.IgnoreShooter && (contact == projectile.Shooter || contact == projectile.Weapon))
                     continue;
@@ -219,26 +263,14 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
                 if (HasComp<PuddleComponent>(contact))
                     continue;
 
-                if (!HasComp<PhysicsComponent>(contact) ||
-                    !TryComp<FixturesComponent>(contact, out var contactFixtures))
-                {
+                if (!HasComp<PhysicsComponent>(contact))
                     continue;
-                }
 
                 var isAnchored = TryComp<TransformComponent>(contact, out var contactXform) && contactXform.Anchored;
 
-                // Must have a hard fixture whose layer overlaps the projectile's mask
-                var shouldCollide = false;
-                foreach (var fixture in contactFixtures.Fixtures.Values)
-                {
-                    if (!fixture.Hard || (fixture.CollisionLayer & projectileMask) == 0)
-                        continue;
-
-                    shouldCollide = true;
-                    break;
-                }
-
-                if (!shouldCollide)
+                // The touched fixture must be hard and its layer must overlap the projectile's mask
+                var (_, otherFixture) = contactInfo.OtherFixture(uid);
+                if (!otherFixture.Hard || (otherFixture.CollisionLayer & projectileMask) == 0)
                     continue;
 
                 // Only hit non-anchored entities if they can be damaged or are mobs
@@ -274,10 +306,7 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
                 hit.Add((netEnt, pos));
             }
 
-            var ev = new PredictedProjectileHitEvent(uid.Id, hit);
-            RaiseNetworkEvent(ev);
-
-            _projectile.ProjectileCollide((uid, projectile, physics), filteredContacts.First());
+            ReportHit((uid, predicted, projectile, physics), hit, filteredContacts[0]);
         }
 
         var predictedQuery = EntityQueryEnumerator<PredictedProjectileHitComponent, SpriteComponent, TransformComponent>();
@@ -303,5 +332,31 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
         {
             xform.ActivelyLerping = false;
         }
+
+        // TODO remove gun prediction debug log
+        _debugDrawn.RemoveWhere(e => !Exists(e));
+        var drawn = EntityQueryEnumerator<SpriteComponent>();
+        while (drawn.MoveNext(out var uid, out var sprite))
+        {
+            TryComp(uid, out PhysicsComponent? body);
+            var speed = body?.LinearVelocity.Length() ?? 0f;
+            var bulletRsi = sprite.BaseRSI?.Path.ToString().Contains("Projectiles") == true;
+            if (!sprite.Visible ||
+                !HasComp<ProjectileComponent>(uid) && speed < 3f && !bulletRsi ||
+                !_debugDrawn.Add(uid))
+            {
+                continue;
+            }
+
+            var tag = TryComp(uid, out PredictedProjectileServerComponent? server)
+                ? $"clientEnt {ToPrettyString(server.ClientEnt)} clientId {server.ClientId}"
+                : "none";
+            Log.Info($"[GunPred] client DRAWING projectile tick {_timing.CurTick} {ToPrettyString(uid)} projectile {HasComp<ProjectileComponent>(uid)} " +
+                     $"speed {speed:0.0} rsi {sprite.BaseRSI?.Path} parent {ToPrettyString(Transform(uid).ParentUid)} clientSide {IsClientSide(uid)} " +
+                     $"clientCopy {HasComp<PredictedProjectileClientComponent>(uid)} serverTag {tag} local {ToPrettyString(_player.LocalEntity)} " +
+                     $"pos {_transform.GetMapCoordinates(uid)}");
+        }
     }
+
+    private readonly HashSet<EntityUid> _debugDrawn = new(); // TODO remove gun prediction debug log
 }

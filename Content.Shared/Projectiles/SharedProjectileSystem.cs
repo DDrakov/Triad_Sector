@@ -273,7 +273,14 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             var impactEffectEv = new ImpactEffectEvent(component.ImpactEffect, GetNetCoordinates(coordinates));
             if (_net.IsServer)
             {
-                // On server, always raise network event so all clients (including shooter) see the impact effect
+                // Triad: the shooter already spawned this effect for their predicted copy
+                if (_guns.GunPrediction &&
+                    TryComp(projectile, out PredictedProjectileServerComponent? predictedServer) &&
+                    predictedServer.Shooter is { } predictedShooter)
+                {
+                    impactFilter.RemovePlayer(predictedShooter);
+                }
+
                 RaiseNetworkEvent(impactEffectEv, impactFilter);
             }
             else if (IsClientSide(uid) || predicted)
