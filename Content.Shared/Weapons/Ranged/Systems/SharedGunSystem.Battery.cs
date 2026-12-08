@@ -34,48 +34,27 @@ public abstract partial class SharedGunSystem
         if (args.Current is not BatteryAmmoProviderComponentState state)
             return;
 
-        var prototypeChanged = false;
-
         component.Shots = state.Shots;
         component.Capacity = state.MaxShots;
         component.FireCost = state.FireCost;
 
-        // CRITICAL FIX: Sync prototype for BOTH hitscan AND projectile components
-        if (state.Prototype != null)
-        {
-            if (component is HitscanBatteryAmmoProviderComponent hitscan)
-            {
-                prototypeChanged = hitscan.HitscanEntityProto.Id != state.Prototype; // Triad
-                hitscan.HitscanEntityProto = state.Prototype; // Mono - Changed to HitscanEntityProto
-            }
-            else if (component is ProjectileBatteryAmmoProviderComponent projectile)
-            {
-                prototypeChanged = projectile.Prototype.Id != state.Prototype; // Triad
-                projectile.Prototype = state.Prototype;
-            }
-        }
-
-        // If prototype changed, update appearance to reflect the new fire mode
-        if (prototypeChanged)
-            UpdateBatteryAppearance(uid, component);
+        if (component is HitscanBatteryAmmoProviderComponent hitscan && state.Prototype != null) // Shitmed Change
+            hitscan.HitscanEntityProto = state.Prototype; // Mono - Changed to HitscanEntityProto
     }
 
     private void OnBatteryGetState(EntityUid uid, BatteryAmmoProviderComponent component, ref ComponentGetState args)
     {
-        var state = new BatteryAmmoProviderComponentState()
+        var state = new BatteryAmmoProviderComponentState() // Shitmed Change
         {
             Shots = component.Shots,
             MaxShots = component.Capacity,
             FireCost = component.FireCost,
         };
 
-        // CRITICAL FIX: Include prototype for BOTH hitscan AND projectile components
-        if (component is HitscanBatteryAmmoProviderComponent hitscan)
+        if (TryComp<HitscanBatteryAmmoProviderComponent>(uid, out var hitscan)) // Shitmed Change
             state.Prototype = hitscan.HitscanEntityProto; // Mono - Changed to HitscanEntityProto
-        else if (component is ProjectileBatteryAmmoProviderComponent projectile)
-            state.Prototype = projectile.Prototype;
 
-        args.State = state;
+        args.State = state; // Shitmed Change
     }
 
     private void OnBatteryExamine(EntityUid uid, BatteryAmmoProviderComponent component, ExaminedEvent args)
