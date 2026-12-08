@@ -222,16 +222,11 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             filter = filter.RemovePlayer(shooter);
         }
 
-        // Create a separate filter for impact effects and damage effects that includes the shooter
-        var impactFilter = Robust.Shared.Player.Filter.Pvs(coordinates, entityMan: EntityManager);
-        var damageFilter = Robust.Shared.Player.Filter.Pvs(coordinates, entityMan: EntityManager);
-
         if (modifiedDamage is not null && (EntityManager.EntityExists(component.Shooter) || EntityManager.EntityExists(component.Weapon)))
         {
             if (modifiedDamage.AnyPositive() && !deleted)
             {
-                // Use damageFilter which includes the shooter so they can see the red damage effect
-                _color.RaiseEffect(Color.Red, new List<EntityUid> { target }, damageFilter);
+                _color.RaiseEffect(Color.Red, new List<EntityUid> { target }, filter);
             }
 
             var shooterOrWeapon = EntityManager.EntityExists(component.Shooter) ? component.Shooter!.Value : component.Weapon!.Value;
@@ -274,15 +269,12 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             Dirty(uid, predictedComp);
         }
 
-        // Always raise impact effects on the server, or for client-side entities, or for predicted collisions
-        // Use impactFilter which includes the shooter so they can see the impact effect
         if (component.ImpactEffect != null)
         {
             var impactEffectEv = new ImpactEffectEvent(component.ImpactEffect, GetNetCoordinates(coordinates));
             if (_net.IsServer)
             {
-                // On server, always raise network event so all clients (including shooter) see the impact effect
-                RaiseNetworkEvent(impactEffectEv, impactFilter);
+                RaiseNetworkEvent(impactEffectEv, filter);
             }
             else if (IsClientSide(uid) || predicted)
             {

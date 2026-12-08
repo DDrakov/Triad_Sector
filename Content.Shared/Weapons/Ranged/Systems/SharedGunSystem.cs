@@ -556,7 +556,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         // Seeded so the client and server roll the same spread
         var recoilRandom = new Xoroshiro64S(((long) Timing.CurTick.Value << 32) | (uint) GetNetEntity(gunUid).Id);
         // The client only predicts shots it sent a request for, so the server copy can be linked back
-        var spawnProjectiles = _netManager.IsServer || (GunPrediction && userSession != null);
+        var spawnProjectiles = _netManager.IsServer || (GunPrediction && userSession != null && Timing.IsFirstTimePredicted);
         var shotProjectiles = new List<EntityUid>(ammo.Count);
 
         var offset = -1f; // Mono
@@ -847,7 +847,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         Projectiles.SetShooter(uid, projectile, user ?? gunUid);
         projectile.Weapon = gunUid;
 
-        TransformSystem.SetWorldRotation(uid, direction.ToWorldAngle() + projectile.Angle);
+        TransformSystem.SetWorldRotationNoLerp(uid, direction.ToWorldAngle() + projectile.Angle);
     }
 
     // Mono

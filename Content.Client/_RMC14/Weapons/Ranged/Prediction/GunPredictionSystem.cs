@@ -115,7 +115,7 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
         var ev = new PredictedProjectileHitEvent(ent.Owner.Id, hit);
         RaiseNetworkEvent(ev);
 
-        _projectile.ProjectileCollide((ent, projectile, physics), args.OtherEntity, null, true);
+        _projectile.ProjectileCollide((ent, projectile, physics), args.OtherEntity);
     }
 
     private void OnServerProjectileStartup(Entity<PredictedProjectileServerComponent> ent, ref ComponentStartup args)
