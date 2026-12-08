@@ -246,10 +246,6 @@ public sealed partial class GunSystem : SharedGunSystem
 
         var projectiles = ShootRequested(GetNetEntity(gunUid), GetNetCoordinates(coordinates), target, null, (Robust.Shared.Player.ICommonSession)session);
 
-        // TODO remove gun prediction debug log
-        if (projectiles != null)
-            Log.Info($"[GunPred] client sending shoot request tick {Timing.CurTick} ids [{string.Join(",", projectiles.Select(e => e.Id))}]");
-
         EntityManager.RaisePredictiveEvent(new RequestShootEvent()
         {
             Target = target,

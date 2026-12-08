@@ -49,7 +49,6 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
         SubscribeLocalEvent<PredictedProjectileClientComponent, UpdateIsPredictedEvent>(OnClientProjectileUpdateIsPredicted);
         SubscribeLocalEvent<PredictedProjectileClientComponent, ComponentStartup>(OnClientProjectileStartup);
         SubscribeLocalEvent<PredictedProjectileClientComponent, StartCollideEvent>(OnClientProjectileStartCollide);
-        SubscribeLocalEvent<PredictedProjectileClientComponent, ComponentShutdown>(OnClientProjectileShutdown); // TODO remove gun prediction debug log
 
         SubscribeLocalEvent<PredictedProjectileServerComponent, ComponentStartup>(OnServerProjectileStartup);
 
@@ -85,11 +84,7 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
         if (_timing.IsFirstTimePredicted)
             return;
 
-        var rerun = _gun.ShootRequested(ev.Gun, ev.Coordinates, ev.Target, null, args.SenderSession);
-
-        // TODO remove gun prediction debug log
-        if (rerun is { Count: > 0 })
-            Log.Info($"[GunPred] client RERUN fired again tick {_timing.CurTick} ids [{string.Join(",", rerun.Select(e => e.Id))}]");
+        _gun.ShootRequested(ev.Gun, ev.Coordinates, ev.Target, null, args.SenderSession);
     }
 
     private void OnClientProjectileUpdateIsPredicted(Entity<PredictedProjectileClientComponent> ent, ref UpdateIsPredictedEvent args)
@@ -102,15 +97,6 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
         // Ensure the client's predicted projectile sprite is visible
         if (_spriteQuery.TryComp(ent, out var sprite))
             _sprite.SetVisible((ent.Owner, sprite), true);
-
-        // TODO remove gun prediction debug log
-        Log.Info($"[GunPred] client copy started tick {_timing.CurTick} {ToPrettyString(ent)} firstTime {_timing.IsFirstTimePredicted}");
-    }
-
-    // TODO remove gun prediction debug log
-    private void OnClientProjectileShutdown(Entity<PredictedProjectileClientComponent> ent, ref ComponentShutdown args)
-    {
-        Log.Info($"[GunPred] client copy removed tick {_timing.CurTick} {ToPrettyString(ent)} hit {ent.Comp.Hit}");
     }
 
     private void OnClientProjectileStartCollide(Entity<PredictedProjectileClientComponent> ent, ref StartCollideEvent args)
@@ -175,10 +161,6 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
     {
         var (uid, predicted, projectile, physics) = ent;
         RaiseNetworkEvent(new PredictedProjectileHitEvent(uid.Id, hit));
-
-        // TODO remove gun prediction debug log
-        Log.Info($"[GunPred] client copy hit tick {_timing.CurTick} {ToPrettyString(uid)} -> {ToPrettyString(target)} firstTime {_timing.IsFirstTimePredicted} inPrediction {_timing.InPrediction}");
-
         predicted.Hit = true;
         _projectile.ProjectileCollide((uid, projectile, physics), target, null, true);
 
@@ -189,11 +171,6 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
 
     private void OnServerProjectileStartup(Entity<PredictedProjectileServerComponent> ent, ref ComponentStartup args)
     {
-        // TODO remove gun prediction debug log
-        Log.Info($"[GunPred] client got server tag tick {_timing.CurTick} on {ToPrettyString(ent)} clientId {ent.Comp.ClientId} " +
-                 $"clientEnt {ToPrettyString(ent.Comp.ClientEnt)} local {ToPrettyString(_player.LocalEntity)} prediction {GunPrediction} " +
-                 $"ignoreHide {_ignorePredictionHideQuery.HasComp(ent)} hasSprite {_spriteQuery.HasComp(ent)}");
-
         if (!GunPrediction)
             return;
 
@@ -221,8 +198,6 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
                 sprite.Visible &&
                 !_ignorePredictionHideQuery.HasComp(uid))
             {
-                // TODO remove gun prediction debug log
-                Log.Info($"[GunPred] client re-hid server bullet tick {_timing.CurTick} {ToPrettyString(uid)} (something made it visible)");
                 _sprite.SetVisible((uid, sprite), false);
             }
         }
@@ -332,31 +307,5 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
         {
             xform.ActivelyLerping = false;
         }
-
-        // TODO remove gun prediction debug log
-        _debugDrawn.RemoveWhere(e => !Exists(e));
-        var drawn = EntityQueryEnumerator<SpriteComponent>();
-        while (drawn.MoveNext(out var uid, out var sprite))
-        {
-            TryComp(uid, out PhysicsComponent? body);
-            var speed = body?.LinearVelocity.Length() ?? 0f;
-            var bulletRsi = sprite.BaseRSI?.Path.ToString().Contains("Projectiles") == true;
-            if (!sprite.Visible ||
-                !HasComp<ProjectileComponent>(uid) && speed < 3f && !bulletRsi ||
-                !_debugDrawn.Add(uid))
-            {
-                continue;
-            }
-
-            var tag = TryComp(uid, out PredictedProjectileServerComponent? server)
-                ? $"clientEnt {ToPrettyString(server.ClientEnt)} clientId {server.ClientId}"
-                : "none";
-            Log.Info($"[GunPred] client DRAWING projectile tick {_timing.CurTick} {ToPrettyString(uid)} projectile {HasComp<ProjectileComponent>(uid)} " +
-                     $"speed {speed:0.0} rsi {sprite.BaseRSI?.Path} parent {ToPrettyString(Transform(uid).ParentUid)} clientSide {IsClientSide(uid)} " +
-                     $"clientCopy {HasComp<PredictedProjectileClientComponent>(uid)} serverTag {tag} local {ToPrettyString(_player.LocalEntity)} " +
-                     $"pos {_transform.GetMapCoordinates(uid)}");
-        }
     }
-
-    private readonly HashSet<EntityUid> _debugDrawn = new(); // TODO remove gun prediction debug log
 }

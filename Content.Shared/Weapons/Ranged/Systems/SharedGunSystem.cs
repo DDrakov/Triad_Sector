@@ -703,16 +703,6 @@ public abstract partial class SharedGunSystem : EntitySystem
             var index = shotIndex++;
             var predictable = IsPredictableProjectile(uid);
 
-            // TODO remove gun prediction debug log
-            if (userSession != null || HasComp<ActorComponent>(user))
-            {
-                _projQuery.TryComp(uid, out var debugProj);
-                Log.Info($"[GunPred] {(_netManager.IsServer ? "server" : "client")} tick {Timing.CurTick} gun {ToPrettyString(gunUid)} slot {index} proj {ToPrettyString(uid)} " +
-                         $"session {userSession != null} predictable {predictable} clientSide {IsClientSide(uid)} " +
-                         $"deleteOnCollide {debugProj?.DeleteOnCollide} penetration {debugProj?.PenetrationThreshold} embeddable {HasComp<EmbeddableProjectileComponent>(uid)} " +
-                         $"ids [{(predictedProjectiles == null ? "null" : string.Join(",", predictedProjectiles))}]");
-            }
-
             if (_netManager.IsClient && (!predictable || !IsClientSide(uid)))
             {
                 predictedSlots.Add(EntityUid.Invalid);
@@ -735,12 +725,7 @@ public abstract partial class SharedGunSystem : EntitySystem
 
             if (!GunPrediction || predictedProjectiles == null || userSession == null ||
                 index >= predictedProjectiles.Count || predictedProjectiles[index] <= 0)
-            {
-                // TODO remove gun prediction debug log
-                Log.Info($"[GunPred] server NOT tagged {ToPrettyString(projectile)} slot {index}: prediction {GunPrediction} session {userSession != null} " +
-                         $"ids [{(predictedProjectiles == null ? "null" : string.Join(",", predictedProjectiles))}]");
                 return;
-            }
 
             var comp = new PredictedProjectileServerComponent
             {
@@ -750,9 +735,6 @@ public abstract partial class SharedGunSystem : EntitySystem
             };
             AddComp(projectile, comp, true);
             Dirty(projectile, comp);
-
-            // TODO remove gun prediction debug log
-            Log.Info($"[GunPred] server tagged {ToPrettyString(projectile)} slot {index} clientId {comp.ClientId} clientEnt {ToPrettyString(comp.ClientEnt)}");
         }
     }
 
