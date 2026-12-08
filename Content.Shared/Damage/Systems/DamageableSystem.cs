@@ -512,7 +512,6 @@ namespace Content.Shared.Damage
             OriginalDamage = damage;
             Damage = damage;
             Origin = origin;
-            Tool = tool;
             TargetPart = targetPart; // Shitmed Change
             ArmorPenetration = armorPenetration; // Goobstation
             Tool = tool;

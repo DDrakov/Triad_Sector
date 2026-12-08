@@ -80,11 +80,9 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
 
     private void OnPredictedMapInit(Entity<PredictedProjectileServerComponent> ent, ref MapInitEvent args)
     {
+        // Projectiles spawned from map prototypes have no shooter session
         if (ent.Comp.Shooter == null)
-        {
-            Log.Warning($"{nameof(PredictedProjectileServerComponent)} map initialized with a null shooter session!");
             return;
-        }
 
         _predicted[(ent.Comp.Shooter.UserId, ent.Comp.ClientId)] = ent;
     }
@@ -240,7 +238,8 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
             if (_logHits)
                 Log.Info("hit");
 
-            _projectile.ProjectileCollide((projectile, projectileComp, projectilePhysics), hit, true);
+            var collisionCoords = _transform.GetMapCoordinates(hit);
+            _projectile.ProjectileCollide((projectile, projectileComp, projectilePhysics), hit, collisionCoords, true);
         }
     }
 
