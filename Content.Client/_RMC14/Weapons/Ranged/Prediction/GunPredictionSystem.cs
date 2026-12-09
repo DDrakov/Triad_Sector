@@ -1,7 +1,7 @@
-using System.Linq;
 using System.Numerics;
 using Content.Client.Projectiles;
 using Content.Shared._RMC14.Weapons.Ranged.Prediction;
+using Content.Shared._Emberfall.Weapons.Ranged;
 using Content.Shared.Damage;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Mobs.Components;
@@ -11,10 +11,8 @@ using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Client.GameObjects;
 using Robust.Client.Physics;
 using Robust.Client.Player;
-using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Physics;
-using Robust.Shared.Player;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
@@ -101,6 +99,10 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
 
     private void OnClientProjectileStartCollide(Entity<PredictedProjectileClientComponent> ent, ref StartCollideEvent args)
     {
+        //TODO RMC14 Remove this once predicted contact events are buffered in RobustToolbox
+        if (_timing.ApplyingState)
+            return;
+
         if (ent.Comp.Hit)
             return;
 
@@ -162,7 +164,7 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
         var (uid, predicted, projectile, physics) = ent;
         RaiseNetworkEvent(new PredictedProjectileHitEvent(uid.Id, hit));
         predicted.Hit = true;
-        _projectile.ProjectileCollide((uid, projectile, physics), target, null, true);
+        _projectile.ProjectileCollide((ent, projectile, physics), target);
 
         projectile.ProjectileSpent = true;
         if (projectile.DeleteOnCollide && IsClientSide(uid))
@@ -180,6 +182,7 @@ public sealed partial class GunPredictionSystem : SharedGunPredictionSystem
             _spriteQuery.TryComp(ent, out var sprite))
         {
             _sprite.SetVisible((ent.Owner, sprite), false);
+            RemComp<TracerComponent>(ent);
         }
     }
 

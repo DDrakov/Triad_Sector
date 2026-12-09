@@ -138,6 +138,13 @@ public abstract partial class SharedProjectileSystem : EntitySystem
 
     private void OnStartCollide(EntityUid uid, ProjectileComponent component, ref StartCollideEvent args)
     {
+        //RMC14
+        // Do not process replayed predicted collisions while physics is rebuilding contacts
+        // TODO RMC14: Remove this when RobustToolbox can safely handle projectile deletion during contact replay
+        if (_net.IsClient && _gameTiming.ApplyingState && args.OurBody.Predict)
+            return;
+        //RMC14
+
         // This is so entities that shouldn't get a collision are ignored.
         if (args.OurFixtureId != ProjectileFixture || !args.OtherFixture.Hard
             || component.ProjectileSpent || component is { Weapon: null, OnlyCollideWhenShot: true })
@@ -182,18 +189,6 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             : Transform(projectile).Coordinates;
         var otherName = ToPrettyString(target);
 
-        // Calculate direction for camera recoil, ensuring it's valid
-        var velocity = ourBody.LinearVelocity;
-        Vector2 direction = Vector2.Zero;
-        var velocityLength = velocity.Length();
-        if (velocityLength > 0.001f && float.IsFinite(velocity.X) && float.IsFinite(velocity.Y))
-        {
-            direction = velocity.Normalized();
-            // Double-check the normalized vector is valid
-            if (!float.IsFinite(direction.X) || !float.IsFinite(direction.Y))
-                direction = Vector2.Zero;
-        }
-
         DamageSpecifier modifiedDamage;
         if (_net.IsServer)
         {
@@ -210,45 +205,43 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         }
         var deleted = Deleted(target);
 
-        var filter = Robust.Shared.Player.Filter.Pvs(coordinates, entityMan: EntityManager);
-        if (_guns.GunPrediction &&
-            TryComp(projectile, out PredictedProjectileServerComponent? serverProjectile) &&
-            serverProjectile.Shooter is { } shooter)
+        var filter = Filter.Pvs(coordinates, entityMan: EntityManager);
+        if (_guns.GunPrediction)
         {
-            filter = filter.RemovePlayer(shooter);
+            // TODO RMC14 clean this up once gun prediction is using new lag compensation
+            if (TryComp(projectile, out PredictedProjectileServerComponent? serverProjectile) &&
+                serverProjectile.Shooter is { } shooter)
+            {
+                filter = filter.RemovePlayer(shooter);
+            }
         }
 
-        // Create a separate filter for impact effects and damage effects that includes the shooter
-        var impactFilter = Robust.Shared.Player.Filter.Pvs(coordinates, entityMan: EntityManager);
-        var damageFilter = Robust.Shared.Player.Filter.Pvs(coordinates, entityMan: EntityManager);
-
-        if (modifiedDamage is not null && (EntityManager.EntityExists(component.Shooter) || EntityManager.EntityExists(component.Weapon)))
+        if (Exists(component.Shooter) || Exists(component.Weapon))
         {
             if (modifiedDamage.AnyPositive() && !deleted)
             {
-                // Use damageFilter which includes the shooter so they can see the red damage effect
-                _color.RaiseEffect(Color.Red, new List<EntityUid> { target }, damageFilter);
+                _color.RaiseEffect(Color.Red, new List<EntityUid> { target }, filter);
             }
 
-            var shooterOrWeapon = EntityManager.EntityExists(component.Shooter) ? component.Shooter!.Value : component.Weapon!.Value;
+            var shooterOrWeapon = EntityManager.EntityExists(component.Shooter)
+                ? component.Shooter!.Value
+                : component.Weapon!.Value;
 
-            var projectileName = ToPrettyString(uid);
-            var shooterName = ToPrettyString(shooterOrWeapon);
-            var targetName = ToPrettyString(target);
-            var damageAmount = modifiedDamage.GetTotal();
             _adminLogger.Add(LogType.BulletHit,
-                HasComp<ActorComponent>(target) ? LogImpact.Low : LogImpact.Medium,
-                $"Projectile {projectileName:projectile} shot by {shooterName:source} hit {targetName:target} and dealt {damageAmount:damage} damage");
+                HasComp<ActorComponent>(target) ? LogImpact.Medium : LogImpact.Low,
+                $"Projectile {ToPrettyString(uid):projectile} shot by {ToPrettyString(shooterOrWeapon):source} hit {otherName:target} and dealt {modifiedDamage.GetTotal():damage} damage");
         }
 
-        if (!deleted)
+        if (!deleted && filter.Count > 0)
         {
             _guns.PlayImpactSound(target, modifiedDamage, component.SoundHit, component.ForceSound, filter, projectile);
-            // Only apply camera kick if direction is valid (non-zero, finite)
-            if (direction != Vector2.Zero)
-            {
-                _sharedCameraRecoil.KickCamera(target, direction);
-            }
+
+            // if (!ourBody.LinearVelocity.IsLengthZero())
+            // {
+            //     var direction = ourBody.LinearVelocity.Normalized();
+            //     if (!float.IsNaN(direction.X))
+            //         _sharedCameraRecoil.KickCamera(target, direction);
+            // }
         }
 
         Dirty(uid, component);
@@ -266,28 +259,13 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             Dirty(uid, predictedComp);
         }
 
-        // Always raise impact effects on the server, or for client-side entities, or for predicted collisions
-        // Use impactFilter which includes the shooter so they can see the impact effect
-        if (component.ImpactEffect != null)
+        if ((_net.IsServer || IsClientSide(uid)) && component.ImpactEffect != null)
         {
             var impactEffectEv = new ImpactEffectEvent(component.ImpactEffect, GetNetCoordinates(coordinates));
             if (_net.IsServer)
-            {
-                // Triad: the shooter already spawned this effect for their predicted copy
-                if (_guns.GunPrediction &&
-                    TryComp(projectile, out PredictedProjectileServerComponent? predictedServer) &&
-                    predictedServer.Shooter is { } predictedShooter)
-                {
-                    impactFilter.RemovePlayer(predictedShooter);
-                }
-
-                RaiseNetworkEvent(impactEffectEv, impactFilter);
-            }
-            else if (IsClientSide(uid) || predicted)
-            {
-                // On client, raise local event for client-side or predicted projectiles
+                RaiseNetworkEvent(impactEffectEv, filter);
+            else
                 RaiseLocalEvent(impactEffectEv);
-            }
         }
 
         return modifiedDamage;
