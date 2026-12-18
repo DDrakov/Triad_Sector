@@ -1,5 +1,5 @@
-using Content.Server._Triad.NPC; // Triad (originally for Eclipse server)
-using Content.Server.NPC.HTN; // Triad (originally for Eclipse server)
+using Content.Server._Triad.NPC; // Triad
+using Content.Server.NPC.HTN; // Triad
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -76,14 +76,14 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedCombatModeSystem _combat = default!;
     [Dependency] private IPlayerManager _playerManager = default!;
-    [Dependency] private NPCGunObstacleSystem _gunObstacle = default!; // Triad (originally for Eclipse server)
-    [Dependency] private NPCDebugSystem _eclipseDebug = default!; // Triad (originally for Eclipse server)
+    [Dependency] private NPCGunObstacleSystem _gunObstacle = default!; // Triad
+    [Dependency] private NPCDebugSystem _eclipseDebug = default!; // Triad
 
     private EntityQuery<FixturesComponent> _fixturesQuery;
     private EntityQuery<MovementSpeedModifierComponent> _modifierQuery;
     private EntityQuery<NpcFactionMemberComponent> _factionQuery;
-    private EntityQuery<NPCSpacingComponent> _spacingQuery; // Triad (originally for Eclipse server)
-    private EntityQuery<HTNComponent> _htnQuery; // Triad (originally for Eclipse server)
+    private EntityQuery<NPCSpacingComponent> _spacingQuery; // Triad
+    private EntityQuery<HTNComponent> _htnQuery; // Triad
     private EntityQuery<PhysicsComponent> _physicsQuery;
     private EntityQuery<TransformComponent> _xformQuery;
 
@@ -115,8 +115,8 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
         _fixturesQuery = GetEntityQuery<FixturesComponent>();
         _modifierQuery = GetEntityQuery<MovementSpeedModifierComponent>();
         _factionQuery = GetEntityQuery<NpcFactionMemberComponent>();
-        _spacingQuery = GetEntityQuery<NPCSpacingComponent>(); // Triad (originally for Eclipse server)
-        _htnQuery = GetEntityQuery<HTNComponent>(); // Triad (originally for Eclipse server)
+        _spacingQuery = GetEntityQuery<NPCSpacingComponent>(); // Triad
+        _htnQuery = GetEntityQuery<HTNComponent>(); // Triad
         _physicsQuery = GetEntityQuery<PhysicsComponent>();
         _xformQuery = GetEntityQuery<TransformComponent>();
 

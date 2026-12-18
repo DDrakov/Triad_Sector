@@ -17,7 +17,7 @@
   parent:
   - MobHumanoidHostileBase
   - MobVandalizer
-  - EclipseMobCombatSenses # Triad (originally for Eclipse server): Combat states, sensors, IFF, spacing, accuracy
+  - EclipseMobCombatSenses # Triad: combat states, sensors, IFF, spacing, accuracy
   - MobHumanoidInvetory
   - NFMobRestrictions
   description: |-
@@ -57,7 +57,7 @@
   - type: MovementSpeedModifier
     baseWalkSpeed : 4.5
     baseSprintSpeed : 4.5
-  # Triad (originally for Eclipse server): Throwing rocks
+  # Triad start: throwing rocks
   - type: NPCAbilities
     abilities:
     - id: Rock
@@ -70,7 +70,7 @@
         proto: DesertStone
         inaccuracy: 1
         despawnAfter: 15
-  # End Eclipse
+  # Triad end
 
 # Humans
 ## Tier 1
@@ -78,8 +78,7 @@
   id: MobPunkGangerMeleeT1
   parent:
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleMelee # Triad (originally for Eclipse server)
-  - EclipseMobAIMelee # Triad (originally for Eclipse server): Melee AI
+  - EclipseMobAIMelee # Triad: replaces MobHumanoidHostileAISimpleMelee
   categories: [ HideSpawnMenu ]
   components:
   - type: Loadout
@@ -90,8 +89,7 @@
   id: MobPunkGangerPistol
   parent:
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleRanged # Triad (originally for Eclipse server)
-  - EclipseMobAIRanged # Triad (originally for Eclipse server): Ranged AI
+  - EclipseMobAIRanged # Triad: replaces MobHumanoidHostileAISimpleRanged
   categories: [ HideSpawnMenu ]
   components:
   - type: MovementSpeedModifier
@@ -111,7 +109,7 @@
     availableModes:
     - FullAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/pistol.ogg
-  # Triad (originally for Eclipse server): Knife stab at close range, throwing rocks
+  # Triad start: knife stab at close range, throwing rocks
   - type: NPCAbilities
     abilities:
     - id: Knife
@@ -132,15 +130,14 @@
         proto: DesertStone
         inaccuracy: 1
         despawnAfter: 15
-  # End Eclipse
+  # Triad end
 
 ## Tier 2
 - type: entity
   id: MobPunkGangerMeleeT2
   parent:
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleMelee # Triad (originally for Eclipse server)
-  - EclipseMobAIMelee # Triad (originally for Eclipse server): Melee AI
+  - EclipseMobAIMelee # Triad: replaces MobHumanoidHostileAISimpleMelee
   categories: [ HideSpawnMenu ]
   components:
   - type: Loadout
@@ -156,8 +153,7 @@
   id: MobPunkGangerShotgun
   parent:
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleRanged # Triad (originally for Eclipse server)
-  - EclipseMobAIRanged # Triad (originally for Eclipse server): Ranged AI
+  - EclipseMobAIRanged # Triad: replaces MobHumanoidHostileAISimpleRanged
   categories: [ HideSpawnMenu ]
   components:
   - type: MovementSpeedModifier
@@ -177,7 +173,7 @@
     availableModes:
     - FullAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/pistol.ogg
-  # Triad (originally for Eclipse server): Knife stab at close range, throwing rocks
+  # Triad start: knife stab at close range, throwing rocks
   - type: NPCAbilities
     abilities:
     - id: Knife
@@ -198,15 +194,14 @@
         proto: DesertStone
         inaccuracy: 1
         despawnAfter: 15
-  # End Eclipse
+  # Triad end
 
 ## Tier 3
 - type: entity
   id: MobPunkGangerMeleeT3
   parent:
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleMelee # Triad (originally for Eclipse server)
-  - EclipseMobAIMelee # Triad (originally for Eclipse server): Melee AI
+  - EclipseMobAIMelee # Triad: replaces MobHumanoidHostileAISimpleMelee
   categories: [ HideSpawnMenu ]
   components:
   - type: Loadout
@@ -221,8 +216,7 @@
 - type: entity
   parent:
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleRanged # Triad (originally for Eclipse server)
-  - EclipseMobAIRanged # Triad (originally for Eclipse server): Ranged AI
+  - EclipseMobAIRanged # Triad: replaces MobHumanoidHostileAISimpleRanged
   id: MobPunkGangerSmg
   categories: [ HideSpawnMenu ]
   components:
@@ -247,7 +241,7 @@
     availableModes:
     - FullAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/smg.ogg
-  # Triad (originally for Eclipse server): Knife stab at close range, throwing rocks
+  # Triad start: knife stab at close range, throwing rocks
   - type: NPCAbilities
     abilities:
     - id: Knife
@@ -268,7 +262,7 @@
         proto: DesertStone
         inaccuracy: 1
         despawnAfter: 15
-  # End Eclipse
+  # Triad end
 
 ## Tier 4 - Dungeon boss
 - type: entity
@@ -276,8 +270,7 @@
   parent:
   - MobHostileBossBase
   - MobPunkBase
-  # - MobHumanoidHostileAISimpleRanged # Triad (originally for Eclipse server)
-  - EclipseMobAIRanged # Triad (originally for Eclipse server): Ranged AI
+  - EclipseMobAIRanged # Triad: replaces MobHumanoidHostileAISimpleRanged
   - NFMobBossRestrictions
   name: punk gang leader
   description: It takes a formidable figure to lead a pack of street trash. These leaders usually wield scavenged SMGs and wear armor taken from unfortunate security forces. Usually high on meth and booze.

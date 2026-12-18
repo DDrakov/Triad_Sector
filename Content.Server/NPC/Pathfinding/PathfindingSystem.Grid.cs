@@ -471,10 +471,10 @@ public sealed partial class PathfindingSystem
                                 continue;
 
                             var colliding = false;
-                            // Triad (originally for Eclipse server): Climbables test the whole sub-cell, railings are thinner than the sample gap.
+                            // Triad start: climbables test the whole sub-cell, railings are thinner than the sample gap
                             var thin = _climbableQuery.HasComponent(ent);
                             var subCell = Box2.CenteredAround(localPos, new Vector2(1f / SubStep));
-                            // End Triad
+                            // Triad end
 
                             foreach (var fixture in fixtures.Fixtures.Values)
                             {
@@ -491,10 +491,7 @@ public sealed partial class PathfindingSystem
 
                                 foreach (var proxy in fixture.Proxies)
                                 {
-                                    // Triad (originally for Eclipse server): Sub-cell overlap for climbables
-                                    // if (!proxy.AABB.Contains(localPos))
-                                    if (thin ? !proxy.AABB.Intersects(subCell) : !proxy.AABB.Contains(localPos))
-                                    // End Triad
+                                    if (thin ? !proxy.AABB.Intersects(subCell) : !proxy.AABB.Contains(localPos)) // Triad: sub-cell overlap for climbables
                                         continue;
 
                                     intersects = true;
@@ -506,10 +503,7 @@ public sealed partial class PathfindingSystem
                                     continue;
                                 }
 
-                                // Triad (originally for Eclipse server): The AABB overlap is the test for climbables
-                                // if (!_fixtures.TestPoint(fixture.Shape, new Transform(xform.LocalPosition, xform.LocalRotation), localPos))
-                                if (!thin && !_fixtures.TestPoint(fixture.Shape, new Transform(xform.LocalPosition, xform.LocalRotation), localPos))
-                                // End Triad
+                                if (!thin && !_fixtures.TestPoint(fixture.Shape, new Transform(xform.LocalPosition, xform.LocalRotation), localPos)) // Triad: the AABB overlap is the test for climbables
                                 {
                                     continue;
                                 }

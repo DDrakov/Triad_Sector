@@ -82,9 +82,7 @@
         6
       AggroVisionRadius: !type:Single
         10
-  # Triad (originally for Eclipse server): Tentacle through NPCAbilities
-  # - type: NPCUseActionOnTarget
-  #   actionId: ActionGoliathTentacle
+  # Triad start: tentacle through NPCAbilities, replaces NPCUseActionOnTarget
   - type: NPCAbilities
     abilities:
     - id: Tentacle
@@ -94,7 +92,7 @@
       cooldown: 0 # The action's own useDelay (8 s) limits it
       effect: !type:ActionEffect
         action: ActionGoliathTentacle
-  # End Eclipse
+  # Triad end
   - type: Tag
     tags:
     - CannotSuicide

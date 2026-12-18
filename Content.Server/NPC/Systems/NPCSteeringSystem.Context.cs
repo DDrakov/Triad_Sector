@@ -1,6 +1,6 @@
 using System.Linq;
 using System.Numerics;
-using Content.Server._Triad.NPC; // Triad (originally for Eclipse server)
+using Content.Server._Triad.NPC; // Triad
 using Content.Server.Examine;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.Pathfinding;
@@ -659,7 +659,7 @@ public sealed partial class NPCSteeringSystem
     {
         var objectRadius = 0.25f;
         var detectionRadius = MathF.Max(0.35f, agentRadius + objectRadius);
-        // Triad (originally for Eclipse server): NPC spacing radius, only while it has a target
+        // Triad start: NPC spacing radius, only while it has a target
         _spacingQuery.TryComp(uid, out var spacing);
         if (spacing != null &&
             (!_htnQuery.TryComp(uid, out var htn) ||
@@ -670,7 +670,7 @@ public sealed partial class NPCSteeringSystem
 
         if (spacing != null)
             detectionRadius = MathF.Max(detectionRadius, spacing.Radius);
-        // End Triad
+        // Triad end
         var ourVelocity = body.LinearVelocity;
         _factionQuery.TryGetComponent(uid, out var ourFaction);
         var ents = _entSetPool.Get();
@@ -687,10 +687,7 @@ public sealed partial class NPCSteeringSystem
                 !_factionQuery.TryGetComponent(ent, out var otherFaction) ||
                 !_npcFaction.IsEntityFriendly((uid, ourFaction), (ent, otherFaction)) ||
                 // Use <= 0 so we ignore stationary friends in case.
-                // Triad (originally for Eclipse server): Also space from standing allies
-                // Vector2.Dot(otherBody.LinearVelocity, ourVelocity) <= 0f)
-                spacing is not { IncludeStationary: true } && Vector2.Dot(otherBody.LinearVelocity, ourVelocity) <= 0f)
-                // End Triad
+                spacing is not { IncludeStationary: true } && Vector2.Dot(otherBody.LinearVelocity, ourVelocity) <= 0f) // Triad: also space from standing allies
             {
                 continue;
             }
@@ -728,11 +725,10 @@ public sealed partial class NPCSteeringSystem
             var norm = obstacleDirection.Normalized();
             weight *= 0.25f;
 
-            // Triad (originally for Eclipse server): Closer allies push harder
+            // Triad start: closer allies push harder
             if (spacing != null)
                 weight = spacing.Weight * (distance == 0f ? 1f : 1f - distance / detectionRadius);
-            // End Triad
-
+            // Triad end
             for (var i = 0; i < InterestDirections; i++)
             {
                 var dot = Vector2.Dot(norm, Directions[i]);

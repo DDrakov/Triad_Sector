@@ -47,13 +47,13 @@
   - type: MovementSpeedModifier
     baseWalkSpeed : 4.5
     baseSprintSpeed : 4.5
-  # Triad (originally for Eclipse server): Faction IFF, spacing and accuracy
+  # Triad start: faction IFF, spacing and accuracy
   - type: FactionIFF
   - type: NPCSpacing
   - type: NPCAccuracy
     preset: Trained
-  # End Eclipse
-  # Triad (originally for Eclipse server): Firing positions and HTN smoke tactics
+  # Triad end
+  # Triad start: firing positions and HTN smoke tactics
   - type: HTN
     rootTask:
        task: EclipseRangedHostileCompound
@@ -66,14 +66,14 @@
         true
       NavSmash: !type:Bool
         true
-  # End Eclipse
-  # Triad (originally for Eclipse server): Combat states (cover, retreat, grenade dodging, pursuit)
+  # Triad end
+  # Triad start: combat states (cover, retreat, grenade dodging, pursuit)
   - type: NPCBehaviourProfile
   - type: NPCMemory
   - type: NPCHearing
   - type: NPCSuppression
   - type: NPCDangerAwareness
-  # End Eclipse
+  # Triad end
 
 # Humans
 # Syndicate Captain, "armed" with AP Python
@@ -105,7 +105,7 @@
         path: /Audio/_Mono/Weapons/Guns/SmallArms/Gunshots/python_fire.ogg
         params:
           volume: 2.25
-    # Triad (originally for Eclipse server): Throwing flashbang
+    # Triad start: throwing flashbang
     - type: NPCAbilities
       abilities:
       - id: Flashbang
@@ -120,7 +120,7 @@
           proto: GrenadeFlashBang
           prime: true
           inaccuracy: 1
-    # End Eclipse
+    # Triad end
 
 - type: entity
   parent: MobSyndicateNavalCaptainA
@@ -187,7 +187,7 @@
       availableModes:
       - SemiAuto
       soundGunshot: /Audio/Weapons/Guns/Gunshots/shotgun.ogg
-    # Triad (originally for Eclipse server): Throwing EMP grenade
+    # Triad start: throwing EMP grenade
     - type: NPCAbilities
       abilities:
       - id: Emp
@@ -201,7 +201,7 @@
           proto: EmpGrenade
           prime: true
           inaccuracy: 1
-    # End Eclipse
+    # Triad end
 
 - type: entity
   parent: MobSyndicateNavalEngineerA
@@ -247,7 +247,7 @@
   description: Medical specialist. Knows how to treat patients humanely and how to treat prisoners inhumanely. Uses darts laced with harmful chemicals - impedrezene or chloral hydrate.
   categories: [ HideSpawnMenu ]
   components:
-    # Triad (originally for Eclipse server): Hybrid combat medic, heals friendly Syndicate.
+    # Triad start: hybrid combat medic, heals friendly Syndicate.
     - type: HTN
       rootTask:
          task: EclipseMedicHostileCompound
@@ -272,7 +272,7 @@
     - type: NPCCombatMedic
     - type: NPCBehaviourProfile
       profile: Passive
-    # End Eclipse
+    # Triad end
     - type: Loadout
       prototypes:
         - SyndicateNavalMedicGearA
@@ -292,7 +292,7 @@
       - SemiAuto
       soundGunshot:
         collection: BulletMiss
-    # Triad (originally for Eclipse server): Throwing smoke grenade
+    # Triad start: throwing smoke grenade
     - type: NPCAbilities
       abilities:
       - id: Smoke
@@ -323,7 +323,7 @@
           proto: SmokeGrenade
           prime: true
           inaccuracy: 1
-    # End Eclipse
+    # Triad end
 
 - type: entity
   parent: MobSyndicateNavalMedicA
@@ -387,7 +387,7 @@
       availableModes:
         - SemiAuto
       soundGunshot: /Audio/Weapons/Guns/Gunshots/laser_cannon.ogg
-    # Triad (originally for Eclipse server): Throwing flashbang
+    # Triad start: throwing flashbang
     - type: NPCAbilities
       abilities:
       - id: Flashbang
@@ -402,7 +402,7 @@
           proto: GrenadeFlashBang
           prime: true
           inaccuracy: 1
-    # End Eclipse
+    # Triad end
 
 - type: entity
   parent: MobSyndicateNavalSecondOfficerA
@@ -465,7 +465,7 @@
       availableModes:
         - FullAuto
       soundGunshot: /Audio/Weapons/Guns/Gunshots/smg.ogg
-    # Triad (originally for Eclipse server): Throwing frag grenade
+    # Triad start: throwing frag grenade
     - type: NPCAbilities
       abilities:
       - id: Frag
@@ -480,7 +480,7 @@
           proto: ExGrenade
           prime: true
           inaccuracy: 1
-    # End Eclipse
+    # Triad end
 
 - type: entity
   parent: MobSyndicateNavalOperatorA
@@ -606,7 +606,7 @@
       - FullAuto
       soundGunshot:
         path: /Audio/_Mono/Weapons/Guns/SmallArms/Gunshots/viper_fire.ogg
-    # Triad (originally for Eclipse server): Throwing smoke grenade
+    # Triad start: throwing smoke grenade
     - type: NPCAbilities
       abilities:
       - id: Smoke
@@ -637,7 +637,7 @@
           proto: SmokeGrenade
           prime: true
           inaccuracy: 1
-    # End Eclipse
+    # Triad end
 
 - type: entity
   parent: MobSyndicateNavalSaboteurA
@@ -734,7 +734,7 @@
       availableModes:
       - SemiAuto
       soundGunshot: /Audio/Weapons/Guns/Gunshots/rifle2.ogg
-    # Triad (originally for Eclipse server): Throwing frag grenade
+    # Triad start: throwing frag grenade
     - type: NPCAbilities
       abilities:
       - id: Frag
@@ -749,7 +749,7 @@
           proto: ExGrenade
           prime: true
           inaccuracy: 1
-    # End Eclipse
+    # Triad end
 
 - type: entity
   parent: MobSyndicateNavalCommanderA
@@ -816,7 +816,7 @@
       - FullAuto
       soundGunshot:
         path: /Audio/_Mono/Weapons/Guns/SmallArms/Gunshots/viper_fire.ogg
-    # Triad (originally for Eclipse server): Knife stab at close range
+    # Triad start: knife stab at close range
     - type: NPCAbilities
       abilities:
       - id: Knife
@@ -827,7 +827,7 @@
         effect: !type:MeleeWithItemEffect
           item: CombatKnife
           activate: false
-    # End Eclipse
+    # Triad end
 
 - type: entity
   parent: MobSyndicateNavalDeckhandA

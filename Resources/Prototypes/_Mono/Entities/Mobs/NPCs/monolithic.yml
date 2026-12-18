@@ -460,7 +460,7 @@
     rootTask:
       task: SimpleHostileCompound
   - type: MovementIgnoreGravity
-  # Triad (originally for Eclipse server): Throwing boulder
+  # Triad start: throwing boulder
   - type: NPCAbilities
     abilities:
     - id: Boulder
@@ -473,7 +473,7 @@
       effect: !type:ShootProjectileEffect
         proto: EclipseGolemBoulder
         speed: 12
-  # End Eclipse
+  # Triad end
 
 # locust
 

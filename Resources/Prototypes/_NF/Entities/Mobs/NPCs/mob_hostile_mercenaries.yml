@@ -47,13 +47,13 @@
   - type: MovementSpeedModifier
     baseWalkSpeed : 4.5
     baseSprintSpeed : 4.5
-  # Triad (originally for Eclipse server): Faction IFF, spacing and accuracy
+  # Triad start: faction IFF, spacing and accuracy
   - type: FactionIFF
   - type: NPCSpacing
   - type: NPCAccuracy
     preset: Trained
-  # End Eclipse
-  # Triad (originally for Eclipse server): Firing positions and HTN smoke tactics
+  # Triad end
+  # Triad start: firing positions and HTN smoke tactics
   - type: HTN
     rootTask:
        task: EclipseRangedHostileCompound
@@ -66,14 +66,14 @@
         true
       NavSmash: !type:Bool
         true
-  # End Eclipse
-  # Triad (originally for Eclipse server): Combat states (cover, retreat, grenade dodging, pursuit)
+  # Triad end
+  # Triad start: combat states (cover, retreat, grenade dodging, pursuit)
   - type: NPCBehaviourProfile
   - type: NPCMemory
   - type: NPCHearing
   - type: NPCSuppression
   - type: NPCDangerAwareness
-  # End Eclipse
+  # Triad end
 
 # Variations
 ## Tier 1
@@ -122,7 +122,7 @@
     availableModes:
     - FullAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/pistol.ogg
-  # Triad (originally for Eclipse server): Throwing frag grenade
+  # Triad start: throwing frag grenade
   - type: NPCAbilities
     abilities:
     - id: Frag
@@ -137,7 +137,7 @@
         proto: ExGrenade
         prime: true
         inaccuracy: 1
-  # End Eclipse
+  # Triad end
 
 - type: entity
   name: mercenary soldier
@@ -162,7 +162,7 @@
     availableModes:
     - SemiAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/ltrifle.ogg
-  # Triad (originally for Eclipse server): Throwing smoke grenade
+  # Triad start: throwing smoke grenade
   - type: NPCAbilities
     abilities:
     - id: Smoke
@@ -193,7 +193,7 @@
         proto: SmokeGrenade
         prime: true
         inaccuracy: 1
-  # End Eclipse
+  # Triad end
 
 ## Tier 2
 - type: entity
@@ -219,10 +219,10 @@
         Structural: 20
     soundHit:
       path: /Audio/Weapons/bladeslice.ogg
-  # Triad (originally for Eclipse server): Aggressive, never covers or retreats
+  # Triad start: aggressive, never covers or retreats
   - type: NPCBehaviourProfile
     profile: Aggressive
-  # End Eclipse
+  # Triad end
 
 - type: entity
   name: mercenary breacher
@@ -247,10 +247,10 @@
     availableModes:
     - SemiAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/pistol.ogg
-  # Triad (originally for Eclipse server): Aggressive, never covers or retreats
+  # Triad start: aggressive, never covers or retreats
   - type: NPCBehaviourProfile
     profile: Aggressive
-  # End Eclipse
+  # Triad end
 
 - type: entity
   name: mercenary breacher
@@ -279,7 +279,7 @@
     availableModes:
     - SemiAuto
     soundGunshot: /Audio/Weapons/Guns/Gunshots/shotgun.ogg
-  # Triad (originally for Eclipse server): Throwing flashbang
+  # Triad start: throwing flashbang
   - type: NPCAbilities
     abilities:
     - id: Flashbang
@@ -294,11 +294,11 @@
         proto: GrenadeFlashBang
         prime: true
         inaccuracy: 1
-  # End Eclipse
-  # Triad (originally for Eclipse server): Aggressive, never covers or retreats
+  # Triad end
+  # Triad start: aggressive, never covers or retreats
   - type: NPCBehaviourProfile
     profile: Aggressive
-  # End Eclipse
+  # Triad end
 
 ## Tier 3
 - type: entity
@@ -308,7 +308,7 @@
   description: Experienced mercenaries, specialists are practised and proficient in combat or support roles, possibly both.
   categories: [ HideSpawnMenu ]
   components:
-  # Triad (originally for Eclipse server): Hybrid combat medic, heals friendly mercs
+  # Triad start: hybrid combat medic, heals friendly mercs
   - type: HTN
     rootTask:
        task: EclipseMedicHostileCompound
@@ -333,7 +333,7 @@
   - type: NPCCombatMedic
   - type: NPCBehaviourProfile
     profile: Passive
-  # End Eclipse
+  # Triad end
   - type: Loadout
     prototypes:
     - MobHumanoidMercenaryGearRangedT3

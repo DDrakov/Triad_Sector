@@ -19,14 +19,6 @@ public sealed partial class NPCRetaliationComponent : Component
     /// A dictionary that stores an entity and the time at which they will no longer be considered hostile.
     /// </summary>
     /// todo: this needs to support timeoffsetserializer at some point
-    // Triad: keys are arbitrary attackers anywhere in the world, not entities co-located with this
-    // NPC, so on a ship-grid save any attacker outside the save set serializes as the literal string
-    // "invalid". Two of them collide as a duplicate dictionary key and kill the whole save. Combat
-    // memory is runtime state that expires on AttackMemoryLength anyway, so it is no longer persisted.
-    /*
-    [DataField("attackMemories")]
-    */
-    [ViewVariables]
-    // End Triad
+    [ViewVariables] // Triad: was DataField, attackers outside the saved grid serialize as duplicate "invalid" keys and break ship saves
     public Dictionary<EntityUid, TimeSpan> AttackMemories = new();
 }

@@ -3,11 +3,11 @@
   id: GunCombatCompound
   branches:
     # Pick target, then move into range and shoot them.
-    # Triad (originally for Eclipse server): Skip the pathfind for a few seconds after it failed
+    # Triad start: skip the pathfind for a few seconds after it failed
     - preconditions:
         - !type:UnreachablePrecondition
           invert: true
-    # End Triad
+    # Triad end
       tasks:
         - !type:HTNPrimitiveTask
           operator: !type:UtilityOperator
@@ -39,7 +39,7 @@
               proto: NearbyGunTargets
               key: Target
 
-    # Triad (originally for Eclipse server): No path to the target (space gap, chasm), shoot from where we stand
+    # Triad start: no path to the target (space gap, chasm), shoot from where we stand
     - tasks:
         - !type:HTNPrimitiveTask
           operator: !type:UtilityOperator
@@ -63,7 +63,7 @@
               id: RangedService
               proto: NearbyGunTargets
               key: Target
-    # End Eclipse
+    # Triad end
 
 # Selects ammo in range, then moves to it and picks it up
 - type: htnCompound
