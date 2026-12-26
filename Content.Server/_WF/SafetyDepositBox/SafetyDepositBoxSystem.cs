@@ -1,4 +1,5 @@
 using System.IO;
+using System.Threading.Tasks; // Triad
 using Content.Server._NF.Bank;
 using Content.Server._Triad.ContrabandPermit;
 using Content.Server.Administration.Logs;
@@ -99,6 +100,9 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         // Get all boxes owned by this character from database
         var ownedBoxes = await _dbManager.GetPlayerSafetyDepositBoxes(userId.UserId, characterIndex);
+
+        if (TerminatingOrDeleted(consoleUid) || TerminatingOrDeleted(player)) // Triad
+            return;
 
         var boxInfoList = new List<SafetyDepositBoxInfo>();
         foreach (var box in ownedBoxes)
@@ -246,14 +250,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         {
             ConsolePopup(player, $"Insufficient funds. You need ${cost:N0}, but only have ${bank.Balance:N0}.");
             PlayDenySound(uid, component);
-            return;
-        }
-
-        // Withdraw from bank
-        if (!_bankSystem.TryBankWithdraw(player, cost))
-        {
-            ConsolePopup(player, "Transaction failed.");
-            PlayDenySound(uid, component);
+            UpdateUI(uid, component, player); // Triad
             return;
         }
 
@@ -269,10 +266,10 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         var characterIndex = prefs.SelectedCharacterIndex;
         var characterName = MetaData(player).EntityName;
 
-        PurchaseBoxAsync(uid, component, player, userId.UserId, characterIndex, characterName, proto, cost);
+        RunBoxAction(uid, component, player, userId.UserId, () => PurchaseBoxAsync(uid, component, player, userId.UserId, characterIndex, characterName, proto, cost)); // Triad
     }
 
-    private async void PurchaseBoxAsync(
+    private async Task PurchaseBoxAsync(
         EntityUid consoleUid,
         SafetyDepositConsoleComponent component,
         EntityUid player,
@@ -282,8 +279,11 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         EntityPrototype prototypeId,
         int cost)
     {
-        // Create box in database
-        var box = await _dbManager.PurchaseSafetyDepositBox(userId, characterIndex, characterName, prototypeId.ID);
+        // Triad start : limit check, payment and database record
+        var box = await TryPurchaseBox(consoleUid, component, player, userId, characterIndex, characterName, prototypeId.ID, cost);
+        if (box == null || TerminatingOrDeleted(player))
+            return;
+        // Triad end
 
         // Spawn the physical box
         var boxEntity = Spawn(prototypeId.ID, Transform(player).Coordinates);
@@ -309,8 +309,6 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         _adminLogger.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(player):actor} purchased safety deposit box {box.BoxId} for {cost} credits");
-
-        UpdateUI(consoleUid, component, player);
     }
 
     [SubscribeLocalEvent]
@@ -375,10 +373,10 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             return;
         }
 
-        DepositBoxAsync(uid, component, player, boxEntity.Value, boxComp, storageComp);
+        RunBoxAction(uid, component, player, userId.UserId, () => DepositBoxAsync(uid, component, player, boxEntity.Value, boxComp, storageComp)); // Triad
     }
 
-    private async void DepositBoxAsync(
+    private async Task DepositBoxAsync(
         EntityUid consoleUid,
         SafetyDepositConsoleComponent component,
         EntityUid player,
@@ -434,17 +432,11 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             Log.Info($"Saving box nickname: {nickname}");
         }
 
-        // Save to database
-        await _dbManager.DepositSafetyDepositBoxItems(boxComp.BoxId!.Value, entityDataList);
-
-        // Update nickname if one was set
-        if (nickname != null)
-        {
-            await _dbManager.UpdateSafetyDepositBoxNickname(boxComp.BoxId!.Value, nickname);
-        }
+        await SaveDepositedBox(consoleUid, component, boxComp.BoxId!.Value, nickname, entityDataList); // Triad
 
         // Remove from slot before deleting to properly update UI
-        _itemSlots.TryEject(consoleUid, component.BoxSlot, null, out _);
+        if (!TerminatingOrDeleted(consoleUid)) // Triad
+            _itemSlots.TryEject(consoleUid, component.BoxSlot, null, out _);
 
         // Delete the physical box
         QueueDel(boxEntity);
@@ -454,8 +446,6 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         _adminLogger.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(player):actor} deposited safety deposit box {boxComp.BoxId} with {storageComp.Container.ContainedEntities.Count} items");
-
-        UpdateUI(consoleUid, component, player);
     }
 
     private void ContrabandStorageCheck(
@@ -568,7 +558,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         var characterIndex = prefs.SelectedCharacterIndex;
 
-        WithdrawBoxAsync(uid, component, player, userId.UserId, characterIndex, args.BoxId);
+        RunBoxAction(uid, component, player, userId.UserId, () => WithdrawBoxAsync(uid, component, player, userId.UserId, characterIndex, args.BoxId)); // Triad
     }
 
     [SubscribeLocalEvent]
@@ -586,10 +576,10 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         var characterIndex = prefs.SelectedCharacterIndex;
 
-        ReclaimBoxAsync(uid, component, player, userId.UserId, characterIndex, args.BoxId);
+        RunBoxAction(uid, component, player, userId.UserId, () => ReclaimBoxAsync(uid, component, player, userId.UserId, characterIndex, args.BoxId)); // Triad
     }
 
-    private async void ReclaimBoxAsync(
+    private async Task ReclaimBoxAsync(
         EntityUid consoleUid,
         SafetyDepositConsoleComponent component,
         EntityUid player,
@@ -628,16 +618,18 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             return;
         }
 
-        // Delete the database record
-        await _dbManager.DeleteSafetyDepositBox(boxId);
+        // Triad start : replace the record in one transaction
+        var newBox = await ReissueBox(boxId, userId, MetaData(player).EntityName, _gameTicker.RoundId);
+        if (newBox == null)
+        {
+            ConsolePopup(player, "This box is not lost and cannot be reclaimed.");
+            PlayDenySound(consoleUid, component);
+            return;
+        }
 
-        // Create a new database record for the replacement box
-        var newBox = await _dbManager.PurchaseSafetyDepositBox(
-            userId,
-            characterIndex,
-            MetaData(player).EntityName,
-            box.ProtoId
-        );
+        if (TerminatingOrDeleted(player))
+            return;
+        // Triad end
 
         // Spawn a new empty physical box
         string prototypeId = box.ProtoId;
@@ -670,8 +662,6 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         _adminLogger.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(player):actor} reclaimed lost safety deposit box {boxId}");
-
-        UpdateUI(consoleUid, component, player);
     }
 
     // Triad : add OnRemove function, to remove not needed boxes
@@ -690,10 +680,10 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         var characterIndex = prefs.SelectedCharacterIndex;
 
-        RemoveBoxAsync(uid, component, player, userId.UserId, characterIndex, args.BoxId);
+        RunBoxAction(uid, component, player, userId.UserId, () => RemoveBoxAsync(uid, component, player, userId.UserId, characterIndex, args.BoxId)); // Triad
     }
 
-    private async void RemoveBoxAsync(
+    private async Task RemoveBoxAsync(
         EntityUid consoleUid,
         SafetyDepositConsoleComponent component,
         EntityUid player,
@@ -760,11 +750,9 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         _adminLogger.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(player):actor} removed safety deposit box {boxId}");
-
-        UpdateUI(consoleUid, component, player);
     }
 
-    private async void WithdrawBoxAsync(
+    private async Task WithdrawBoxAsync(
         EntityUid consoleUid,
         SafetyDepositConsoleComponent component,
         EntityUid player,
@@ -791,6 +779,11 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             PlayDenySound(consoleUid, component);
             return;
         }
+
+        // Triad start : claim the box before spawning so its items can't be duplicated
+        if (!await TryClaimStoredBox(consoleUid, component, player, box))
+            return;
+        // Triad end
 
         // Spawn the physical box (use stored box size to determine prototype);
 
@@ -871,9 +864,6 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             Log.Error($"Box entity {boxEntity} has no StorageComponent!");
         }
 
-        // Clear items from database
-        await _dbManager.ClearSafetyDepositBoxItems(boxId, _gameTicker.RoundId);
-
         // Try to put it in player's hands or place it near them
         if (!_hands.TryPickupAnyHand(player, boxEntity))
         {
@@ -885,8 +875,6 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         _adminLogger.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(player):actor} withdrew safety deposit box {boxId} with {box.Items.Count} items");
-
-        UpdateUI(consoleUid, component, player);
     }
     // triad start
     /// <summary>
