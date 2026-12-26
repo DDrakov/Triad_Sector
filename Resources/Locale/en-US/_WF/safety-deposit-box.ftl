@@ -42,3 +42,26 @@ safety-deposit-console-boxSlot = Box Slot
 safety-deposit-stored-examine = [color=gray]This item has a signature on it that indicates that it was at one point stowed in a deposit box.[/color]
 safety-deposit-box-examine-id = [color=cyan]Box ID:[/color] {$id}...
 safety-deposit-box-examine-owner = [color=yellow]Owner:[/color] {$owner}
+
+# Triad: console popups
+safety-deposit-popup-invalid-type = Error: Invalid box size.
+safety-deposit-popup-no-bank-account = Error: No bank account found.
+safety-deposit-popup-insufficient-funds = Insufficient funds. You need ${$cost}, but only have ${$balance}.
+safety-deposit-popup-no-character-data = Error: Could not load character data.
+safety-deposit-popup-purchased = Safety deposit box purchased! Box ID: {$id}...
+safety-deposit-popup-insert-box = Please insert a safety deposit box.
+safety-deposit-popup-invalid-box = Invalid safety deposit box.
+safety-deposit-popup-not-owner = This box does not belong to you.
+safety-deposit-popup-no-storage = Error: Box has no storage.
+safety-deposit-popup-forbidden-items = Cannot deposit box: The following items cannot be stored in a safety deposit box: {$items}
+safety-deposit-popup-save-failed = Error: some items could not be saved. The box was not deposited. Contact an admin.
+safety-deposit-popup-deposited = Safety deposit box contents saved. The box has been stored.
+safety-deposit-popup-not-found = Box not found.
+safety-deposit-popup-not-lost = This box is not lost and cannot be reclaimed.
+safety-deposit-popup-reclaimed = Lost box reclaimed! A new empty box has been issued.
+safety-deposit-popup-in-world = This box is currently in the world and cannot be removed. Deposit it first or wait until it's lost.
+safety-deposit-popup-removed = Safety deposit box permanently removed.
+safety-deposit-popup-withdrawn = Safety deposit box retrieved.
+safety-deposit-popup-request-failed = Error: The request could not be completed.
+safety-deposit-popup-transaction-failed = Transaction failed.
+safety-deposit-popup-not-stored = This box is not currently stored.

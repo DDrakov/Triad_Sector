@@ -86,7 +86,6 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         UpdateUI(uid, component, player);
     }
 
-    [SubscribeLocalEvent]
     private async void UpdateUI(EntityUid consoleUid, SafetyDepositConsoleComponent component, EntityUid player)
     {
         if (!TryComp<ActorComponent>(player, out var actor))
@@ -163,7 +162,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         }
 
         // Triad : Get all available box types from prototypes
-        var availableBoxTypes = GetAvailableBoxTypes();
+        var availableBoxTypes = _boxTypes ??= GetAvailableBoxTypes();
 
         // Triad (Include bank balance in BUI state for right-side affordability display)
         var bankBalance = 0;
@@ -218,14 +217,14 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             return;
         if (!_prototypeManager.TryIndex(args.BoxProtoId, out var proto))
         {
-            ConsolePopup(player, "Error: Invalid box size.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-invalid-type")); // Triad
             PlayDenySound(uid, component);
             return;
         }
 
         if (!proto.TryGetComponent<SafetyDepositBoxComponent>(out var boxComponent))
         {
-            ConsolePopup(player, "Error: Invalid box size.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-invalid-type")); // Triad
             PlayDenySound(uid, component);
             return;
         }
@@ -233,7 +232,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         var cost = boxComponent.Cost;
         if (cost <= 0)
         {
-            ConsolePopup(player, "Error: Invalid box size.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-invalid-type")); // Triad
             PlayDenySound(uid, component);
             return;
         }
@@ -241,24 +240,34 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         // Check bank account
         if (!TryComp<BankAccountComponent>(player, out var bank))
         {
-            ConsolePopup(player, "Error: No bank account found.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-no-bank-account")); // Triad
             PlayDenySound(uid, component);
             return;
         }
 
         if (bank.Balance < cost)
         {
-            ConsolePopup(player, $"Insufficient funds. You need ${cost:N0}, but only have ${bank.Balance:N0}.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-insufficient-funds", ("cost", $"{cost:N0}"), ("balance", $"{bank.Balance:N0}"))); // Triad
             PlayDenySound(uid, component);
             UpdateUI(uid, component, player); // Triad
             return;
         }
 
+        // Triad: removed, charged in TryPurchaseBox after the limit check
+        // // Withdraw from bank
+        // if (!_bankSystem.TryBankWithdraw(player, cost))
+        // {
+        //     ConsolePopup(player, "Transaction failed.");
+        //     PlayDenySound(uid, component);
+        //     return;
+        // }
+        // End Triad
+
         // Create the box in the database
         var userId = actor.PlayerSession.UserId;
         if (!_prefsManager.TryGetCachedPreferences(userId, out var prefs))
         {
-            ConsolePopup(player, "Error: Could not load character data.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-no-character-data")); // Triad
             PlayDenySound(uid, component);
             return;
         }
@@ -279,6 +288,10 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         EntityPrototype prototypeId,
         int cost)
     {
+        // Triad: removed, no limit check
+        // // Create box in database
+        // var box = await _dbManager.PurchaseSafetyDepositBox(userId, characterIndex, characterName, prototypeId.ID);
+        // End Triad
         // Triad start : limit check, payment and database record
         var box = await TryPurchaseBox(consoleUid, component, player, userId, characterIndex, characterName, prototypeId.ID, cost);
         if (box == null || TerminatingOrDeleted(player))
@@ -304,11 +317,13 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         // Mark the box as withdrawn so it shows "In World" in the UI
         await _dbManager.ClearSafetyDepositBoxItems(box.BoxId, _gameTicker.RoundId);
 
-        ConsolePopup(player, $"Safety deposit box purchased! Box ID: {box.BoxId.ToString()[..8]}...");
+        ConsolePopup(player, Loc.GetString("safety-deposit-popup-purchased", ("id", box.BoxId.ToString()[..8]))); // Triad
         PlayConfirmSound(consoleUid, component);
 
         _adminLogger.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(player):actor} purchased safety deposit box {box.BoxId} for {cost} credits");
+
+        // UpdateUI(consoleUid, component, player); // Triad: removed, RunBoxAction refreshes
     }
 
     [SubscribeLocalEvent]
@@ -324,14 +339,14 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         var boxEntity = component.BoxSlot.Item;
         if (boxEntity == null)
         {
-            ConsolePopup(player, "Please insert a safety deposit box.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-insert-box")); // Triad
             PlayDenySound(uid, component);
             return;
         }
 
         if (!TryComp<SafetyDepositBoxComponent>(boxEntity.Value, out var boxComp) || !boxComp.BoxId.HasValue)
         {
-            ConsolePopup(player, "Invalid safety deposit box.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-invalid-box")); // Triad
             PlayDenySound(uid, component);
             return;
         }
@@ -340,7 +355,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         var userId = actor.PlayerSession.UserId;
         if (!_prefsManager.TryGetCachedPreferences(userId, out var prefs))
         {
-            ConsolePopup(player, "Error: Could not load character data.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-no-character-data")); // Triad
             PlayDenySound(uid, component);
             return;
         }
@@ -348,7 +363,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         var characterIndex = prefs.SelectedCharacterIndex;
         if (boxComp.OwnerId != userId.UserId || boxComp.CharacterIndex != characterIndex)
         {
-            ConsolePopup(player, "This box does not belong to you.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-not-owner")); // Triad
             PlayDenySound(uid, component);
             return;
         }
@@ -356,7 +371,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         // Serialize the contents
         if (!_storageQuery.TryComp(boxEntity.Value, out var storageComp))
         {
-            ConsolePopup(player, "Error: Box has no storage.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-no-storage")); // Triad
             PlayDenySound(uid, component);
             return;
         }
@@ -368,7 +383,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         if (invalidItems.Count > 0)
         {
             var itemNames = string.Join(", ", invalidItems);
-            ConsolePopup(player, $"Cannot deposit box: The following items cannot be stored in a safety deposit box: {itemNames}");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-forbidden-items", ("items", itemNames))); // Triad
             PlayDenySound(uid, component);
             return;
         }
@@ -387,14 +402,14 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         var entityDataList = new List<string>();
         var saveFailed = false;
 
-        Log.Info($"DepositBoxAsync: Box has {storageComp.Container.ContainedEntities.Count} items");
+        Log.Debug($"DepositBoxAsync: Box has {storageComp.Container.ContainedEntities.Count} items"); // Triad
 
         // Serialize each item in the box - store prototype + component data
         foreach (var (item, location) in storageComp.StoredItems)
         {
             try
             {
-                Log.Info($"Serializing item: {ToPrettyString(item)}");
+                Log.Debug($"Serializing item: {ToPrettyString(item)}"); // Triad
                 var locationComp = EnsureComp<ItemStorageLocationComponent>(item);
                 locationComp.ItemLocation = location;
                 using var writer = new StringWriter();
@@ -417,21 +432,31 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         // Abort rather than delete the box with items that were never saved.
         if (saveFailed)
         {
-            ConsolePopup(player, "Error: some items could not be saved. The box was not deposited. Contact an admin.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-save-failed")); // Triad
             PlayDenySound(consoleUid, component);
             return;
         }
 
-        Log.Info($"Saving {entityDataList.Count} items to database for box {boxComp.BoxId}");
+        Log.Debug($"Saving {entityDataList.Count} items to database for box {boxComp.BoxId}"); // Triad
 
         // Get nickname from label if it exists
         string? nickname = null;
         if (TryComp<LabelComponent>(boxEntity, out var boxLabel) && !string.IsNullOrEmpty(boxLabel.CurrentLabel))
         {
             nickname = boxLabel.CurrentLabel;
-            Log.Info($"Saving box nickname: {nickname}");
+            Log.Debug($"Saving box nickname: {nickname}"); // Triad
         }
 
+        // Triad: removed, saved in SaveDepositedBox with the slot locked
+        // // Save to database
+        // await _dbManager.DepositSafetyDepositBoxItems(boxComp.BoxId!.Value, entityDataList);
+        //
+        // // Update nickname if one was set
+        // if (nickname != null)
+        // {
+        //     await _dbManager.UpdateSafetyDepositBoxNickname(boxComp.BoxId!.Value, nickname);
+        // }
+        // End Triad
         await SaveDepositedBox(consoleUid, component, boxComp.BoxId!.Value, nickname, entityDataList); // Triad
 
         // Remove from slot before deleting to properly update UI
@@ -441,11 +466,13 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         // Delete the physical box
         QueueDel(boxEntity);
 
-        ConsolePopup(player, "Safety deposit box contents saved. The box has been stored.");
+        ConsolePopup(player, Loc.GetString("safety-deposit-popup-deposited")); // Triad
         PlayConfirmSound(consoleUid, component);
 
         _adminLogger.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(player):actor} deposited safety deposit box {boxComp.BoxId} with {storageComp.Container.ContainedEntities.Count} items");
+
+        // UpdateUI(consoleUid, component, player); // Triad: removed, RunBoxAction refreshes
     }
 
     private void ContrabandStorageCheck(
@@ -592,7 +619,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         if (box == null)
         {
-            ConsolePopup(player, "Box not found.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-not-found")); // Triad
             PlayDenySound(consoleUid, component);
             return;
         }
@@ -600,7 +627,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         // Verify ownership
         if (box.OwnerUserId != userId || box.CharacterIndex != characterIndex)
         {
-            ConsolePopup(player, "This box does not belong to you.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-not-owner")); // Triad
             PlayDenySound(consoleUid, component);
             return;
         }
@@ -613,16 +640,28 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         if (!isLost)
         {
-            ConsolePopup(player, "This box is not lost and cannot be reclaimed.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-not-lost")); // Triad
             PlayDenySound(consoleUid, component);
             return;
         }
 
+        // Triad: removed, not atomic
+        // // Delete the database record
+        // await _dbManager.DeleteSafetyDepositBox(boxId);
+        //
+        // // Create a new database record for the replacement box
+        // var newBox = await _dbManager.PurchaseSafetyDepositBox(
+        //     userId,
+        //     characterIndex,
+        //     MetaData(player).EntityName,
+        //     box.ProtoId
+        // );
+        // End Triad
         // Triad start : replace the record in one transaction
         var newBox = await ReissueBox(boxId, userId, MetaData(player).EntityName, _gameTicker.RoundId);
         if (newBox == null)
         {
-            ConsolePopup(player, "This box is not lost and cannot be reclaimed.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-not-lost")); // Triad
             PlayDenySound(consoleUid, component);
             return;
         }
@@ -657,11 +696,13 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             _transform.SetLocalRotation(boxEntity, Angle.Zero);
         }
 
-        ConsolePopup(player, "Lost box reclaimed! A new empty box has been issued.");
+        ConsolePopup(player, Loc.GetString("safety-deposit-popup-reclaimed")); // Triad
         PlayConfirmSound(consoleUid, component);
 
         _adminLogger.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(player):actor} reclaimed lost safety deposit box {boxId}");
+
+        // UpdateUI(consoleUid, component, player); // Triad: removed, RunBoxAction refreshes
     }
 
     // Triad : add OnRemove function, to remove not needed boxes
@@ -696,7 +737,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         if (box == null)
         {
-            ConsolePopup(player, "Box not found.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-not-found")); // Triad
             PlayDenySound(consoleUid, component);
             return;
         }
@@ -704,7 +745,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         // Verify ownership
         if (box.OwnerUserId != userId || box.CharacterIndex != characterIndex)
         {
-            ConsolePopup(player, "This box does not belong to you.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-not-owner")); // Triad
             PlayDenySound(consoleUid, component);
             return;
         }
@@ -737,7 +778,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         if (!isDeposited && !isLost)
         {
-            ConsolePopup(player, "This box is currently in the world and cannot be removed. Deposit it first or wait until it's lost.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-in-world")); // Triad
             PlayDenySound(consoleUid, component);
             return;
         }
@@ -745,11 +786,13 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         // Delete the database record
         await _dbManager.DeleteSafetyDepositBox(boxId);
 
-        ConsolePopup(player, "Safety deposit box permanently removed.");
+        ConsolePopup(player, Loc.GetString("safety-deposit-popup-removed")); // Triad
         PlayConfirmSound(consoleUid, component);
 
         _adminLogger.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(player):actor} removed safety deposit box {boxId}");
+
+        // UpdateUI(consoleUid, component, player); // Triad: removed, RunBoxAction refreshes
     }
 
     private async Task WithdrawBoxAsync(
@@ -765,17 +808,17 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         if (box == null)
         {
-            ConsolePopup(player, "Box not found.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-not-found")); // Triad
             PlayDenySound(consoleUid, component);
             return;
         }
 
-        Log.Info($"WithdrawBoxAsync: Retrieved box {boxId} with {box.Items.Count} items from database");
+        Log.Debug($"WithdrawBoxAsync: Retrieved box {boxId} with {box.Items.Count} items from database"); // Triad
 
         // Verify ownership
         if (box.OwnerUserId != userId || box.CharacterIndex != characterIndex)
         {
-            ConsolePopup(player, "This box does not belong to you.");
+            ConsolePopup(player, Loc.GetString("safety-deposit-popup-not-owner")); // Triad
             PlayDenySound(consoleUid, component);
             return;
         }
@@ -800,7 +843,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         if (!string.IsNullOrEmpty(box.Nickname))
         {
             _label.Label(boxEntity, box.Nickname);
-            Log.Info($"Restored box nickname: {box.Nickname}");
+            Log.Debug($"Restored box nickname: {box.Nickname}"); // Triad
         }
 
         // Deserialize and spawn items into the box
@@ -864,17 +907,24 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             Log.Error($"Box entity {boxEntity} has no StorageComponent!");
         }
 
+        // Triad: removed, cleared in TryClaimStoredBox before spawning
+        // // Clear items from database
+        // await _dbManager.ClearSafetyDepositBoxItems(boxId, _gameTicker.RoundId);
+        // End Triad
+
         // Try to put it in player's hands or place it near them
         if (!_hands.TryPickupAnyHand(player, boxEntity))
         {
             _transform.SetLocalRotation(boxEntity, Angle.Zero);
         }
 
-        ConsolePopup(player, "Safety deposit box retrieved.");
+        ConsolePopup(player, Loc.GetString("safety-deposit-popup-withdrawn")); // Triad
         PlayConfirmSound(consoleUid, component);
 
         _adminLogger.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(player):actor} withdrew safety deposit box {boxId} with {box.Items.Count} items");
+
+        // UpdateUI(consoleUid, component, player); // Triad: removed, RunBoxAction refreshes
     }
     // triad start
     /// <summary>

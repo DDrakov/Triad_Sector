@@ -3,9 +3,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Content.Server.Database;
 using Content.Shared._Triad.CCVar;
+using Content.Shared._WF.SafetyDepositBox.BUI;
 using Content.Shared._WF.SafetyDepositBox.Components;
 using Microsoft.EntityFrameworkCore;
 using Robust.Shared.Configuration;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._WF.SafetyDepositBox;
 
@@ -14,6 +16,15 @@ public sealed partial class SafetyDepositBoxSystem
     [Dependency] private IConfigurationManager _cfg = default!;
 
     private readonly HashSet<Guid> _busyAccounts = new();
+
+    private List<BoxTypeInfo>? _boxTypes;
+
+    [SubscribeLocalEvent]
+    private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
+    {
+        if (args.WasModified<EntityPrototype>())
+            _boxTypes = null;
+    }
 
     /// <summary>Runs a console action, allowing one at a time per account, then refreshes the UI.</summary>
     private async void RunBoxAction(EntityUid console, SafetyDepositConsoleComponent component, EntityUid player, Guid userId, Func<Task> action)
@@ -28,7 +39,7 @@ public sealed partial class SafetyDepositBoxSystem
         catch (Exception ex)
         {
             Log.Error($"Safety deposit box action by {userId} failed: {ex}");
-            Deny(console, component, player, "Error: The request could not be completed.");
+            Deny(console, component, player, Loc.GetString("safety-deposit-popup-request-failed"));
         }
         finally
         {
@@ -72,7 +83,7 @@ public sealed partial class SafetyDepositBoxSystem
 
         if (!_bankSystem.TryBankWithdraw(player, cost))
         {
-            Deny(console, component, player, "Transaction failed.");
+            Deny(console, component, player, Loc.GetString("safety-deposit-popup-transaction-failed"));
             return null;
         }
 
@@ -107,7 +118,7 @@ public sealed partial class SafetyDepositBoxSystem
     {
         if (box.LastWithdrawn != null && box.Items.Count == 0)
         {
-            Deny(console, component, player, "This box is not currently stored.");
+            Deny(console, component, player, Loc.GetString("safety-deposit-popup-not-stored"));
             return false;
         }
 

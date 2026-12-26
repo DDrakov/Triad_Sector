@@ -47,6 +47,10 @@ public sealed partial class SafetyDepositConsoleWindow : FancyWindow
         DepositButton.OnPressed += _ => OnDepositPressed?.Invoke();
         BuyButton.OnPressed += _ =>
         {
+            // Triad: removed, replaced to disable the button on click
+            // if (_selectedProtoId != null)
+            //     OnPurchasePressed?.Invoke(_selectedProtoId);
+            // End Triad
             if (_selectedProtoId == null)
                 return;
 
