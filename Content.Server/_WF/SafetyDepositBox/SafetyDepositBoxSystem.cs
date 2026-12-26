@@ -519,8 +519,19 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         if (TryComp<UseDelayComponent>(item, out var useDelayComp))
             _useDelay.ResetAllDelays((item, useDelayComp));
 
+        // Triad start
         if (_contrabandPermitItemQuery.TryComp(item, out var permitItem))
-            _contrabandPermit.InitializePermitItem((item, permitItem), player); // Set the permit item owner to the box owner's mind
+        {
+            try
+            {
+                _contrabandPermit.InitializePermitItem((item, permitItem), player); // Set the permit item owner to the box owner's mind
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"Failed to set up the contraband permit on {ToPrettyString(item)}: {ex}");
+            }
+        }
+        // Triad end
 
         if (!_containerManagerQuery.TryComp(item, out var containerManager)) // Check nested storage
             return;

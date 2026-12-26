@@ -4,6 +4,7 @@ using Content.Shared._Triad.ContrabandPermit;
 using Content.Shared.CartridgeLoader;
 using Content.Server.CartridgeLoader;
 using Content.Shared.Database;
+using Content.Shared.GameTicking;
 using Content.Shared.PDA;
 using Content.Server._NF.SectorServices;
 using Content.Shared._Triad.Humanoid;
@@ -51,6 +52,26 @@ public sealed partial class ContrabandPermitSystem : SharedContrabandPermitSyste
         SubscribeLocalEvent<ContrabandPermittableComponent, ContrabandPermitRevokedEvent>(OnPermitRevoked);
 
         SubscribeLocalEvent<ContrabandPermitItemComponent, EntityTerminatingEvent>(OnPermitItemTerminating);
+        SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawnComplete);
+    }
+
+    /// <summary>Hands a character's permits to their new body and mind when they respawn or rejoin.</summary>
+    private void OnPlayerSpawnComplete(PlayerSpawnCompleteEvent args)
+    {
+        if (!_mind.TryGetMind(args.Mob, out var mindId, out _))
+            return;
+
+        var query = AllEntityQuery<ContrabandPermitItemComponent>();
+        while (query.MoveNext(out var uid, out var permit))
+        {
+            // Needs a recorded account: a name alone isn't proof enough mid-round.
+            if (permit.PermitOwnerAccount == null || !IsIssuedTo(permit, args.Player.UserId, args.Profile.Name))
+                continue;
+
+            permit.PermitOwner = args.Mob;
+            permit.PermitOwnerMind = mindId;
+            Dirty(uid, permit);
+        }
     }
 
     private void OnPermitGranted(Entity<ContrabandPermittableComponent> ent, ref ContrabandPermitGrantedEvent args)
@@ -94,6 +115,10 @@ public sealed partial class ContrabandPermitSystem : SharedContrabandPermitSyste
         var permitRevoker = args.PermitRevoker;
         var permitReason = args.Reason;
 
+        // The holder's body may be gone, so use the name on the permit
+        TryComp<ContrabandPermitItemComponent>(permitItem, out var permitItemComp);
+        var permitOwnerName = permitItemComp?.PermitOwnerName ?? string.Empty;
+
         var message = $"{ToPrettyString(permitRevoker):player} revoked contraband permit from {ToPrettyString(permitOwner)} with reason {permitReason} " +
             $"for the item {ToPrettyString(permitItem)}";
 
@@ -109,12 +134,12 @@ public sealed partial class ContrabandPermitSystem : SharedContrabandPermitSyste
             var consoleMessage = Loc.GetString("contraband-permit-console-radio-message-permit-revoked",
                 ("item", permitItem),
                 ("user", permitRevoker),
-                ("owner", permitOwner),
+                ("owner", permitOwnerName),
                 ("reason", permitReason));
             SendConsoleRadioMessage(args.Console.Value, consoleMessage);
         }
 
-        if (!TryComp<ContrabandPermitItemComponent>(permitItem, out var permitItemComp) || permitItemComp.PermitRecordKey == null)
+        if (permitItemComp?.PermitRecordKey == null)
             return;
 
         // Goodbye
@@ -329,7 +354,6 @@ public sealed partial class ContrabandPermitSystem : SharedContrabandPermitSyste
     public bool IsInvalidPermit(Entity<ContrabandPermitItemComponent> permitItem, EntityUid user)
     {
         var comp = permitItem.Comp;
-        comp.PermitOwner = user;
 
         if (comp.PermitOwnerMind != null && _mind.TryGetMind(user, out var userMindId, out _))
         {
@@ -402,21 +426,13 @@ public sealed partial class ContrabandPermitSystem : SharedContrabandPermitSyste
             // Grab character appearance to send it to the client
             var ownerEnt = GetEntity(owner);
 
-            ICommonSession? playerSession = null;
-            if (TryComp<ActorComponent>(ownerEnt, out var actor))
-                playerSession = actor.PlayerSession;
-            else if (TryComp<HumanoidViewerEntityComponent>(ownerEnt, out var humanoidViewerEnt))
-                playerSession = humanoidViewerEnt.Session;
+            HumanoidCharacterProfile? profile = null;
+            if (TryComp<HumanoidViewerEntityComponent>(ownerEnt, out var humanoidViewerEnt))
+                profile = humanoidViewerEnt.Profile;
+            else if (TryComp<ActorComponent>(ownerEnt, out var actor))
+                profile = _pref.GetPreferencesOrNull(actor.PlayerSession.UserId)?.SelectedCharacter as HumanoidCharacterProfile;
 
-            if (playerSession == null)
-                continue;
-
-            var preferences = _pref.GetPreferences(playerSession.UserId);
-
-            if (preferences == null)
-                continue;
-
-            if (preferences.SelectedCharacter is not HumanoidCharacterProfile profile)
+            if (profile == null)
                 continue;
 
             var appearance = (HumanoidCharacterAppearance) profile.CharacterAppearance;
