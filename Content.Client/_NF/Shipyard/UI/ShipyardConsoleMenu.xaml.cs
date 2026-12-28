@@ -63,6 +63,8 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
 
     private bool _drydockEnabled;
 
+    private bool _drydockBarred;
+
     /// <summary>The viewing account.</summary>
     public Guid? LocalUserId;
 
@@ -505,6 +507,7 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
             {
                 var total = prototype!.Price;
                 if (_drydockEnabled
+                    && !_drydockBarred
                     && !prototype.AddComponents.ContainsKey(_componentFactory.GetComponentName<ShipSavingBlacklistComponent>())
                     && DrydockVesselBerths.TryGetBerthPrice(_protoManager, prototype.ID, out var berthPrice))
                 {
@@ -717,6 +720,7 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
         _validId = state.IsTargetIdPresent;
         _shipOutBlocksPurchase = state.Drydock.DrydockEnabled && state.Drydock.ShipsOut.Count >= _maxShipsOut; // Triad: one civilian ship out per account
         _drydockEnabled = state.Drydock.DrydockEnabled; // Triad: drydock, listings quote the berth
+        _drydockBarred = state.Drydock.DrydockOperatorBarred; // Triad
         PopulateProducts(_lastAvailableProtos, _lastUnavailableProtos, _freeListings, _validId);
 
         var hasListings = _lastAvailableProtos.Count + _lastUnavailableProtos.Count > 0;
