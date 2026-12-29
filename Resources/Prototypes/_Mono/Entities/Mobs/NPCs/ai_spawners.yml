@@ -1,0 +1,170 @@
+#region Spawners
+
+- type: entity
+  name: rammer core spawner
+  id: SpawnMobRammerCore
+  parent: MarkerBase
+  components:
+  - type: Sprite
+    layers:
+    - sprite: _Mono/Mobs/Core/drone.rsi
+      state: base
+    - sprite: _Mono/Mobs/Core/drone.rsi
+      state: red_t1
+      shader: unshaded
+    - state: green
+    - state: ai
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcStationAiRammer
+
+- type: entity
+  name: smart rammer core spawner
+  id: SpawnMobRammerCoreSmart
+  parent: SpawnMobRammerCore
+  components:
+  - type: Sprite
+    layers:
+    - sprite: _Mono/Mobs/Core/drone.rsi
+      state: base
+    - sprite: _Mono/Mobs/Core/drone.rsi
+      state: red_t2
+      shader: unshaded
+    - state: green
+    - state: ai
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcStationAiRammerSmart
+
+- type: entity
+  name: smart dodging rammer core spawner
+  id: SpawnMobRammerCoreSmartDodging
+  parent: SpawnMobRammerCoreSmart
+  components:
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcStationAiRammerSmartDodging
+
+- type: entity
+  name: no-evade rammer core spawner
+  id: SpawnMobRammerCoreStraight
+  parent: SpawnMobRammerCore
+  components:
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcStationAiRammerStraight
+
+- type: entity
+  name: attacker core spawner
+  id: SpawnMobAttackerCore
+  parent: SpawnMobRammerCore
+  components:
+  - type: Sprite
+    layers:
+    - sprite: _Mono/Mobs/Core/drone.rsi
+      state: base
+    - sprite: _Mono/Mobs/Core/drone.rsi
+      state: green_t1
+      shader: unshaded
+    - state: green
+    - state: ai
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcStationAiAttacker
+
+- type: entity
+  name: smart attacker core spawner
+  id: SpawnMobAttackerCoreSmart
+  parent: SpawnMobRammerCore
+  components:
+  - type: Sprite
+    layers:
+    - sprite: _Mono/Mobs/Core/drone.rsi
+      state: base
+    - sprite: _Mono/Mobs/Core/drone.rsi
+      state: green_t2
+      shader: unshaded
+    - state: green
+    - state: ai
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcStationAiAttackerSmart
+
+- type: entity
+  name: smart static attacker core spawner
+  id: SpawnMobAttackerCoreStaticSmart
+  parent: SpawnMobAttackerCore
+  components:
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcStationAiAttackerStaticSmart
+
+- type: entity
+  name: broadside attacker core spawner
+  id: SpawnMobNpcStationAiAttackerBroadside
+  parent: SpawnMobAttackerCore
+  components:
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcStationAiAttackerBroadside
+
+- type: entity
+  name: approacher core spawner
+  id: SpawnMobApproacherCore
+  parent: SpawnMobAttackerCore
+  components:
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcStationAiApproacher
+
+#region Drone AI spawners
+
+- type: entity
+  name: attacker core spawner
+  id: SpawnMobDroneAiMedusa
+  parent: SpawnMobAttackerCore
+  suffix: Short-Range, Drone-Medusa
+  components:
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcDroneAiMedusa
+
+- type: entity
+  name: attacker core spawner
+  id: SpawnMobDroneAiAssembly
+  parent: SpawnMobAttackerCore
+  suffix: Broadside, Drone-Assembly
+  components:
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcDroneAiAssembly
+
+- type: entity
+  name: attacker core spawner
+  id: SpawnMobDroneAiMPulsar
+  parent: SpawnMobAttackerCore
+  suffix: Short-Range, Drone-MPulsar
+  components:
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcDroneAiMPulsar
+
+- type: entity
+  name: attacker core spawner
+  id: SpawnMobDroneAiLance
+  parent: SpawnMobAttackerCore
+  suffix: Short-Range, Drone-Lance
+  components:
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcDroneAiLance
+
+- type: entity
+  name: attacker core spawner
+  id: SpawnMobDroneAiQuake
+  parent: SpawnMobAttackerCore
+  suffix: Drone-Quake
+  components:
+  - type: ConditionalSpawner
+    prototypes:
+    - NpcDroneAiQuake
