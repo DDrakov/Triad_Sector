@@ -87,6 +87,12 @@ public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShu
     public bool FinishOnCollide = true;
 
     /// <summary>
+    /// Triad: whether to consider the movement finished if the target is on another map, e.g. in FTL.
+    /// </summary>
+    [DataField]
+    public bool FinishOnMapChange = false;
+
+    /// <summary>
     /// Velocity below which we count as successfully braked.
     /// Don't care about velocity if null.
     /// </summary>
@@ -157,9 +163,6 @@ public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShu
 
     private const string MovementCancelToken = "ShipMovementCancelToken";
 
-    // needed so it doesn't do it twice
-    private bool _raisedEvent = false;
-
     public override void Initialize(IEntitySystemManager sysManager)
     {
         base.Initialize(sysManager);
@@ -184,8 +187,6 @@ public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShu
     public override void Startup(NPCBlackboard blackboard)
     {
         base.Startup(blackboard);
-
-        _raisedEvent = false;
 
         // Need to remove the planning value for execution.
         blackboard.Remove<EntityCoordinates>(NPCBlackboard.OwnerCoordinates);
@@ -233,6 +234,12 @@ public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShu
             || !CanSteer(owner) // Triad
         )
             return HTNOperatorStatus.Failed;
+
+        // Triad
+        if (FinishOnMapChange
+            && _entManager.TryGetComponent<TransformComponent>(target.EntityId, out var targetXform)
+            && targetXform.MapID != xform.MapID)
+            return HTNOperatorStatus.Finished;
 
         // ensure we're still steering if we e.g. move grids
         var comp = _steering.Steer(owner, target);
@@ -291,12 +298,11 @@ public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShu
         }
 
         var uid = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
+        // Triad: runs again on plan shutdown, only raise if we were still steering
+        var wasSteering = _entManager.HasComponent<ShipSteererComponent>(uid);
         _steering.Stop(uid);
-        if (!_raisedEvent)
-        {
-            _raisedEvent = true;
+        if (wasSteering)
             _entManager.EventBus.RaiseLocalEvent(uid, new SteeringDoneEvent(), false);
-        }
     }
 
     public override void PlanShutdown(NPCBlackboard blackboard)

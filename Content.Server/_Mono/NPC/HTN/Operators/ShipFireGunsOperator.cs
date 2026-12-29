@@ -57,8 +57,6 @@ public sealed partial class ShipFireGunsOperator : HTNOperator, IHtnConditionalS
     [DataField]
     public bool RequirePowered = true;
 
-    private EntityCoordinates? wasTarget = null;
-
     private const string TargetingCancelToken = "ShipTargetingCancelToken";
 
     public override void Initialize(IEntitySystemManager sysManager)
@@ -114,16 +112,12 @@ public sealed partial class ShipFireGunsOperator : HTNOperator, IHtnConditionalS
             return HTNOperatorStatus.Failed;
 
         // hack to update ShipMoveTo or such when we swap targets
-        if (wasTarget != null && wasTarget != target)
-        {
-            wasTarget = null;
+        // Triad: now compare per-drone, and operators are shared between NPCs
+        if (_entManager.TryGetComponent<ShipTargetingComponent>(owner, out var targeting) && targeting.Target != target)
             return HTNOperatorStatus.Finished;
-        }
 
         // ensure we're still targeting if we e.g. move grids
         var comp = _targeting.Target(owner, target);
-
-        wasTarget = target;
 
         if (comp == null)
             return HTNOperatorStatus.Finished;

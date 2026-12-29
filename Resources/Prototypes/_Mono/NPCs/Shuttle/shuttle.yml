@@ -229,6 +229,7 @@
         # be within 200-300m
         range: 300
         rangeTolerance: 100
+        finishOnMapChange: true # Triad: on target map changes it finish the HTN
         targetKey: TargetCoordinates
 
 - type: htnCompound

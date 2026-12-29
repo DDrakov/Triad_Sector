@@ -680,6 +680,9 @@ public sealed partial class ShipSteeringSystem : EntitySystem
     {
         var args = outerArgs.Args;
         var targetEnt = ent.Comp.Coordinates.EntityId;
+        if (TerminatingOrDeleted(targetEnt)) // Triad: Transform throws if the target died or was lost
+            return;
+
         var targetGrid = Transform(targetEnt).GridUid;
 
         // if we want to finish movement on collide with target, do so
