@@ -331,7 +331,7 @@ public sealed partial class DrydockSystem : EntitySystem
             await PurgeAnomaliesSliced(ctx, slice);
             await PurgeSavingContrabandSliced(ctx, slice);
 
-            var (cleanedItemsSaleRaw, purgedCount) = await PurgeItemsInCleaningProcess(ctx, slice);
+            var (cleanedItemsSaleRaw, purgedCount, cleanedItems) = await PurgeItemsInCleaningProcess(ctx, slice);
 
             if (cleanedItemsSaleRaw > 0 && ctx.ConsoleUid is { } consoleEnt && ownerUid != null)
             {
@@ -347,6 +347,14 @@ public sealed partial class DrydockSystem : EntitySystem
                     ("count", purgedCount),
                     ("tax", taxRate));
                 _shipyard.ConsolePopup(ownerUid.Value, popupText);
+            }
+
+            if (cleanedItems is { Count: > 0 }
+                && ctx.ConsoleUid is { } reportConsole
+                && !TerminatingOrDeleted(reportConsole)
+                && ownerUid != null)
+            {
+                PrintCleanReportSlip(ownerUid.Value, reportConsole, shipName, cleanedItemsSaleRaw, purgedCount, cleanedItems);
             }
 
             MarkPhase(DrydockPhase.Purge);
@@ -1076,6 +1084,44 @@ public sealed partial class DrydockSystem : EntitySystem
         _audio.PlayPvs(consoleComp.TaxReportPrintSound, console.Owner);
     }
 
+    private void PrintCleanReportSlip(EntityUid ownerUid,
+        Entity<ShipyardConsoleComponent> console,
+        string shipName,
+        int gross,
+        int entityCount,
+        Dictionary<string, (int Quantity, int Entities)> items)
+    {
+        var lines = items
+            .OrderByDescending(entry => entry.Value.Quantity)
+            .ThenBy(entry => entry.Key, StringComparer.Ordinal)
+            .Select(entry => Loc.GetString(
+                entry.Value.Quantity == entry.Value.Entities
+                    ? "tfa-paper-ship-clean-line"
+                    : "tfa-paper-ship-clean-line-stacked",
+                ("item", FormattedMessage.EscapeText(entry.Key)),
+                ("quantity", entry.Value.Quantity),
+                ("entities", entry.Value.Entities)));
+
+        var tax = (int)(gross * console.Comp.CleanSaleTaxCoefficient);
+        var cycleTime = _timing.CurTime.Subtract(_ticker.RoundStartTimeSpan).ToString("hh\\:mm");
+        var sentTime = ServerDateSystem.ServerDate.ToString("MMMM dd, yyyy", CultureInfo.InvariantCulture) + $" {cycleTime}";
+
+        var content = Loc.GetString(
+            console.Comp.CleanReportLoc,
+            ("name", ownerUid),
+            ("ship", shipName),
+            ("time", sentTime),
+            ("list", string.Join('\n', lines)),
+            ("count", entityCount),
+            ("gross", gross),
+            ("tax", tax),
+            ("net", gross - tax));
+
+        var slip = SpawnAtPosition(console.Comp.CleanReportPaper, console.Owner.ToCoordinates());
+        _paper.SetContent((slip, Comp<PaperComponent>(slip)), content);
+        _audio.PlayPvs(console.Comp.TaxReportPrintSound, console.Owner);
+    }
+
     /// <summary>Removes the listed components, keeping copies so a failed store can restore them.</summary>
     private Task StripListedComponentsSliced(DrydockStoreContext ctx, IDrydockSlice slice)
     {
@@ -1204,14 +1250,20 @@ public sealed partial class DrydockSystem : EntitySystem
     }
 
     /// <summary>
-    /// Deletes items removed by ship cleaning and returns their total sale value and count.
+    /// Deletes items removed by ship cleaning and returns their total sale value and count, plus a
+    /// per-item tally while the drydock debug cvar is on.
     /// </summary>
-    private async Task<(int SalePrice, int PurgedCount)> PurgeItemsInCleaningProcess(DrydockStoreContext ctx, IDrydockSlice slice)
+    private async Task<(int SalePrice, int PurgedCount, Dictionary<string, (int Quantity, int Entities)>? Items)> PurgeItemsInCleaningProcess(
+        DrydockStoreContext ctx,
+        IDrydockSlice slice)
     {
         if (!ctx.Clean)
-            return (0, 0);
+            return (0, 0, null);
 
         var toClear = new List<EntityUid>();
+        var items = _cfg.GetCVar(TriadCCVars.DrydockDebug)
+            ? new Dictionary<string, (int Quantity, int Entities)>()
+            : null;
 
         var soldItemsPrice = 0;
         var purgedCount = 0;
@@ -1224,6 +1276,14 @@ public sealed partial class DrydockSystem : EntitySystem
             soldItemsPrice += (int)_pricing.GetPrice(uid, false);
             toClear.Add(uid);
             purgedCount++;
+
+            if (items == null)
+                continue;
+
+            var name = CleanReportName(uid);
+            var quantity = TryComp<StackComponent>(uid, out var stack) ? stack.Count : 1;
+            var tally = items.GetValueOrDefault(name);
+            items[name] = (tally.Quantity + quantity, tally.Entities + 1);
         }
 
         await StoreSweep(ctx, slice, DrydockPhase.Purge, toClear, uid =>
@@ -1234,7 +1294,16 @@ public sealed partial class DrydockSystem : EntitySystem
             Del(uid);
         });
 
-        return (soldItemsPrice, purgedCount);
+        return (soldItemsPrice, purgedCount, items);
+    }
+
+    // Prototype names rather than entity names, so labelled or renamed items still group together.
+    private string CleanReportName(EntityUid uid)
+    {
+        if (MetaData(uid).EntityPrototype is not { } proto)
+            return Loc.GetString("tfa-paper-ship-clean-blank");
+
+        return string.IsNullOrWhiteSpace(proto.Name) ? proto.ID : proto.Name;
     }
 
     private bool ShouldCleanItem(EntityUid uid)
