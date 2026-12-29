@@ -57,7 +57,7 @@
 - type: entity
   parent: PaperTfaTaxReport
   id: PaperTfaCleanReport
-  name: TFA cleaning report
+  name: debug cleaning report
   description: An itemised list of everything removed from a ship during cleaning.
   categories: [ HideSpawnMenu ]
   components:
