@@ -1,42 +1,17 @@
 using Content.Server.NPC;
 using Content.Server.NPC.HTN;
-using Content.Server.NPC.HTN.PrimitiveTasks;
 using Content.Server.Physics.Controllers;
-using Content.Server.Power.Components;
-using Content.Server.Power.EntitySystems;
-using Content.Shared.Construction.Components;
+using Content.Server._Triad.NPC; // Triad
 using Robust.Shared.Map;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Content.Server._Mono.NPC.HTN.Operators;
 
 /// <summary>
 /// Moves parent shuttle to specified target key. Hands the actual steering off to ShipSteeringSystem.
 /// </summary>
-public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShutdown
+public sealed partial class ShipMoveToOperator : ShipOperator // Triad: HTNOperator -> ShipOperator
 {
-    [Dependency] private IEntityManager _entManager = default!;
-    private PowerReceiverSystem _power = default!;
     private ShipSteeringSystem _steering = default!;
-
-    /// <summary>
-    /// When to shut the task down.
-    /// </summary>
-    [DataField]
-    public HTNPlanState ShutdownState { get; private set; } = HTNPlanState.TaskFinished;
-
-    /// <summary>
-    /// When we're finished moving to the target should we remove its key?
-    /// </summary>
-    [DataField]
-    public bool RemoveKeyOnFinish = true;
-
-    /// <summary>
-    /// Target Coordinates to move to. This gets removed after execution.
-    /// </summary>
-    [DataField]
-    public string TargetKey = "ShipTargetCoordinates";
 
     /// <summary>
     /// World angle to try to be at after arrival. This gets removed after execution.
@@ -136,20 +111,6 @@ public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShu
     public float? RangeTolerance = null;
 
     /// <summary>
-    /// Whether to require us to be anchored.
-    /// Here because HTN does not allow us to continuously check a condition by itself.
-    /// Ignored if we're not anchorable.
-    /// </summary>
-    [DataField]
-    public bool RequireAnchored = true;
-
-    /// <summary>
-    /// Whether to require us to be powered, if we have ApcPowerReceiver.
-    /// </summary>
-    [DataField]
-    public bool RequirePowered = true;
-
-    /// <summary>
     /// Whether to finish if there's another active pilot on the grid.
     /// </summary>
     [DataField]
@@ -161,27 +122,10 @@ public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShu
     [DataField]
     public float TargetRotation = 0f;
 
-    private const string MovementCancelToken = "ShipMovementCancelToken";
-
     public override void Initialize(IEntitySystemManager sysManager)
     {
         base.Initialize(sysManager);
-        _power = sysManager.GetEntitySystem<PowerReceiverSystem>();
         _steering = sysManager.GetEntitySystem<ShipSteeringSystem>();
-    }
-
-    public override async Task<(bool Valid, Dictionary<string, object>? Effects)> Plan(NPCBlackboard blackboard,
-        CancellationToken cancelToken)
-    {
-        if (!blackboard.TryGetValue<EntityCoordinates>(TargetKey, out var targetCoordinates, _entManager))
-        {
-            return (false, null);
-        }
-
-        return (true, new Dictionary<string, object>()
-        {
-            {NPCBlackboard.OwnerCoordinates, targetCoordinates}
-        });
     }
 
     public override void Startup(NPCBlackboard blackboard)
@@ -190,14 +134,14 @@ public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShu
 
         // Need to remove the planning value for execution.
         blackboard.Remove<EntityCoordinates>(NPCBlackboard.OwnerCoordinates);
-        if (!blackboard.TryGetValue<EntityCoordinates>(TargetKey, out var targetCoordinates, _entManager))
+        if (!blackboard.TryGetValue<EntityCoordinates>(TargetKey, out var targetCoordinates, EntManager))
             return;
-        Angle? targetAngle = blackboard.TryGetValue<Angle>(AngleKey, out var keyAngle, _entManager) ? keyAngle : null;
+        Angle? targetAngle = blackboard.TryGetValue<Angle>(AngleKey, out var keyAngle, EntManager) ? keyAngle : null;
 
         var uid = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
 
         // Triad: if can't steer then pass everything
-        if (!CanSteer(uid))
+        if (!CanOperate(uid))
             return;
 
         var comp = _steering.Steer(uid, targetCoordinates);
@@ -228,16 +172,16 @@ public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShu
     {
         var owner = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
 
-        if (!_entManager.TryGetComponent<ShipSteererComponent>(owner, out var steerer)
-            || !blackboard.TryGetValue<EntityCoordinates>(TargetKey, out var target, _entManager)
-            || !_entManager.TryGetComponent<TransformComponent>(owner, out var xform)
-            || !CanSteer(owner) // Triad
+        if (!EntManager.TryGetComponent<ShipSteererComponent>(owner, out var steerer)
+            || !blackboard.TryGetValue<EntityCoordinates>(TargetKey, out var target, EntManager)
+            || !EntManager.TryGetComponent<TransformComponent>(owner, out var xform)
+            || !CanOperate(owner) // Triad
         )
             return HTNOperatorStatus.Failed;
 
         // Triad
         if (FinishOnMapChange
-            && _entManager.TryGetComponent<TransformComponent>(target.EntityId, out var targetXform)
+            && EntManager.TryGetComponent<TransformComponent>(target.EntityId, out var targetXform)
             && targetXform.MapID != xform.MapID)
             return HTNOperatorStatus.Finished;
 
@@ -246,7 +190,7 @@ public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShu
         if (comp == null)
             return HTNOperatorStatus.Failed;
 
-        Angle? targetAngle = blackboard.TryGetValue<Angle>(AngleKey, out var keyAngle, _entManager) ? keyAngle : null;
+        Angle? targetAngle = blackboard.TryGetValue<Angle>(AngleKey, out var keyAngle, EntManager) ? keyAngle : null;
         comp.InRangeRotation = targetAngle;
 
         // Just keep moving in the background and let the other tasks handle it.
@@ -255,7 +199,7 @@ public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShu
             return HTNOperatorStatus.Finished;
         }
 
-        if (RequireSolo && _entManager.TryGetComponent<PilotedShuttleComponent>(xform.GridUid, out var piloted) && piloted.ActiveSources > 1)
+        if (RequireSolo && EntManager.TryGetComponent<PilotedShuttleComponent>(xform.GridUid, out var piloted) && piloted.ActiveSources > 1)
             return HTNOperatorStatus.Finished;
 
         return steerer.Status switch
@@ -266,31 +210,8 @@ public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShu
         };
     }
 
-    // Triad: check if AI can steer or not
-    private bool CanSteer(EntityUid owner)
+    public override void ConditionalShutdown(NPCBlackboard blackboard)
     {
-        if (RequireAnchored
-            && _entManager.TryGetComponent<AnchorableComponent>(owner, out _)
-            && !_entManager.GetComponent<TransformComponent>(owner).Anchored)
-            return false;
-
-        if (RequirePowered
-            && _entManager.TryGetComponent<ApcPowerReceiverComponent>(owner, out var receiver)
-            && !_power.IsPowered(owner, receiver))
-            return false;
-
-        return true;
-    }
-
-    public void ConditionalShutdown(NPCBlackboard blackboard)
-    {
-        // Cleanup the blackboard and remove steering.
-        if (blackboard.TryGetValue<CancellationTokenSource>(MovementCancelToken, out var cancelToken, _entManager))
-        {
-            cancelToken.Cancel();
-            blackboard.Remove<CancellationTokenSource>(MovementCancelToken);
-        }
-
         if (RemoveKeyOnFinish)
         {
             blackboard.Remove<EntityCoordinates>(TargetKey);
@@ -299,17 +220,10 @@ public sealed partial class ShipMoveToOperator : HTNOperator, IHtnConditionalShu
 
         var uid = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
         // Triad: runs again on plan shutdown, only raise if we were still steering
-        var wasSteering = _entManager.HasComponent<ShipSteererComponent>(uid);
+        var wasSteering = EntManager.HasComponent<ShipSteererComponent>(uid);
         _steering.Stop(uid);
         if (wasSteering)
-            _entManager.EventBus.RaiseLocalEvent(uid, new SteeringDoneEvent(), false);
-    }
-
-    public override void PlanShutdown(NPCBlackboard blackboard)
-    {
-        base.PlanShutdown(blackboard);
-
-        ConditionalShutdown(blackboard);
+            EntManager.EventBus.RaiseLocalEvent(uid, new SteeringDoneEvent(), false);
     }
 }
 
