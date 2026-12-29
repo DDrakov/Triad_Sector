@@ -163,18 +163,26 @@ public sealed partial class DrydockSystem : EntitySystem
         bool clean = false,
         bool ignoreTileCap = false)
     {
+        var shipLabel = ToPrettyString(gridUid).ToString();
+
+        (DrydockStoreResult Result, Guid? ShipId) Refuse(DrydockStoreResult reason)
+        {
+            Log.Warning($"Drydock Log: store failed: {reason}. ship={shipLabel} owner={ownerUserId} clean={clean} phase=NotStarted");
+            return (reason, null);
+        }
+
         if (!DrydockWritable)
-            return (DrydockStoreResult.Disabled, null);
+            return Refuse(DrydockStoreResult.Disabled);
 
         if (impound == null && !ignoreTileCap && ExceedsTileCap(gridUid, out _))
-            return (DrydockStoreResult.TooLarge, null);
+            return Refuse(DrydockStoreResult.TooLarge);
 
         if (HasComp<DrydockInProgressComponent>(gridUid))
-            return (DrydockStoreResult.InProgress, null);
+            return Refuse(DrydockStoreResult.InProgress);
 
         var homeXform = Transform(gridUid);
         if (homeXform.MapUid is { } currentMap && HasComp<DrydockStagingMapComponent>(currentMap))
-            return (DrydockStoreResult.InProgress, null);
+            return Refuse(DrydockStoreResult.InProgress);
 
         EnsureComp<DrydockInProgressComponent>(gridUid);
 
@@ -209,6 +217,9 @@ public sealed partial class DrydockSystem : EntitySystem
             if (budget <= 0 || inline)
             {
                 var direct = await RunStorePipeline(ctx, new DrydockSyncSlice(DrydockPhases.Store, onProgress));
+                if (direct.Result != DrydockStoreResult.Success)
+                    LogStoreFailure(ctx, shipLabel, direct.Result);
+
                 return (direct.Result, direct.ShipId);
             }
 
@@ -223,12 +234,20 @@ public sealed partial class DrydockSystem : EntitySystem
             catch (OperationCanceledException)
             {
                 // A round restart or a shutdown
+                LogStoreFailure(ctx, shipLabel, DrydockStoreResult.Cancelled);
                 return (DrydockStoreResult.Cancelled, null);
             }
 
-            return outcome is null
-                ? (DrydockStoreResult.SerializeFailed, null)
-                : (outcome.Result, outcome.ShipId);
+            var result = outcome?.Result ?? DrydockStoreResult.SerializeFailed;
+            if (result != DrydockStoreResult.Success)
+                LogStoreFailure(ctx, shipLabel, result);
+
+            return (result, outcome?.ShipId);
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Drydock Log: store failed with an exception. {DescribeStore(ctx, shipLabel)}\n{e}");
+            throw;
         }
         finally
         {
@@ -238,6 +257,17 @@ public sealed partial class DrydockSystem : EntitySystem
             if (!TerminatingOrDeleted(gridUid))
                 RemCompDeferred<DrydockInProgressComponent>(gridUid);
         }
+    }
+
+    private void LogStoreFailure(DrydockStoreContext ctx, string shipLabel, DrydockStoreResult result)
+    {
+        Log.Warning($"Drydock Log: store failed: {result}. {DescribeStore(ctx, shipLabel)}");
+    }
+
+    private static string DescribeStore(DrydockStoreContext ctx, string shipLabel)
+    {
+        return $"ship={shipLabel} id={ctx.ShipId} owner={ctx.OwnerUserId} phase={ctx.LastPhase} "
+               + $"clean={ctx.Clean} cleaned_items={ctx.CleanedCount} cleaned_value={ctx.CleanedValue} impound={ctx.Impound != null}";
     }
 
     /// <summary>
@@ -299,6 +329,7 @@ public sealed partial class DrydockSystem : EntitySystem
             MarkPhase(DrydockPhase.Gate);
 
             var shipName = Comp<MetaDataComponent>(gridUid).EntityName;
+            ctx.ShipName = shipName;
 
             var vesselProto = TryComp<StationMemberComponent>(gridUid, out var stationMember)
                               && TryComp<ExtraShuttleInformationComponent>(stationMember.Station, out var vesselInfo)
@@ -331,30 +362,31 @@ public sealed partial class DrydockSystem : EntitySystem
             await PurgeAnomaliesSliced(ctx, slice);
             await PurgeSavingContrabandSliced(ctx, slice);
 
-            var (cleanedItemsSaleRaw, purgedCount, cleanedItems) = await PurgeItemsInCleaningProcess(ctx, slice);
+            await PurgeItemsInCleaningProcess(ctx, slice);
 
-            if (cleanedItemsSaleRaw > 0 && ctx.ConsoleUid is { } consoleEnt && ownerUid != null)
+            if (ctx.CleanedValue > 0 && ctx.ConsoleUid is { } consoleEnt && ownerUid != null)
             {
                 var taxRate = consoleEnt.Comp.CleanSaleTaxCoefficient;
-                var cleanTax = (int)(cleanedItemsSaleRaw * taxRate);
+                var cleanTax = (int)(ctx.CleanedValue * taxRate);
                 _shipyard.RouteDrydockTaxToAccount(cleanTax);
 
-                var netSale = cleanedItemsSaleRaw - cleanTax;
-                _bank.TryBankDeposit(ownerUid.Value, netSale);
+                var netSale = ctx.CleanedValue - cleanTax;
+                if (!_bank.TryBankDeposit(ownerUid.Value, netSale))
+                    Log.Error($"Drydock Log: clean payout failed: {netSale} not paid to {ToPrettyString(ownerUid.Value)} for {ctx.CleanedCount} items. ship={shipName} id={shipId}");
 
                 var popupText = Loc.GetString("shipyard-console-clean-sale-payment",
                     ("amount", cleanTax),
-                    ("count", purgedCount),
+                    ("count", ctx.CleanedCount),
                     ("tax", taxRate));
                 _shipyard.ConsolePopup(ownerUid.Value, popupText);
             }
 
-            if (cleanedItems is { Count: > 0 }
+            if (ctx.CleanedItems is { Count: > 0 } cleanedItems
                 && ctx.ConsoleUid is { } reportConsole
                 && !TerminatingOrDeleted(reportConsole)
                 && ownerUid != null)
             {
-                PrintCleanReportSlip(ownerUid.Value, reportConsole, shipName, cleanedItemsSaleRaw, purgedCount, cleanedItems);
+                PrintCleanReportSlip(ownerUid.Value, reportConsole, shipName, ctx.CleanedValue, ctx.CleanedCount, cleanedItems);
             }
 
             MarkPhase(DrydockPhase.Purge);
@@ -554,16 +586,16 @@ public sealed partial class DrydockSystem : EntitySystem
                     : _store.MarkStored(shipId);
 
                 if (!await slice.Await(marked))
-                    Log.Warning($"Drydock: {shipId} filed revision {filed.Revision} but its row did not move to {(ctx.Impound != null ? "impounded" : "stored")}; it may already be impounded.");
+                    Log.Warning($"Drydock Log: {shipId} filed revision {filed.Revision} but its row did not move to {(ctx.Impound != null ? "impounded" : "stored")}; it may already be impounded.");
             }
             catch (OperationCanceledException)
             {
-                Log.Warning($"Drydock: {shipId} filed revision {filed.Revision} and despawned, but the pipeline "
+                Log.Warning($"Drydock Log: {shipId} filed revision {filed.Revision} and despawned, but the pipeline "
                             + "was cancelled before its row moved to stored. An admin restore recovers it.");
             }
             catch (Exception e)
             {
-                Log.Error($"Drydock: {shipId} filed revision {filed.Revision} but marking it stored failed: {e.Message}. An admin restore recovers it.");
+                Log.Error($"Drydock Log: {shipId} filed revision {filed.Revision} but marking it stored failed: {e.Message}. An admin restore recovers it.");
             }
 
             MarkPhase(DrydockPhase.Despawn);
@@ -578,7 +610,7 @@ public sealed partial class DrydockSystem : EntitySystem
         }
         catch (DrydockAbortedException e)
         {
-            Log.Warning($"Drydock: store of {ctx.ShipId} aborted: {e.Reason}.");
+            Log.Warning($"Drydock Log: store of {ctx.ShipId} aborted: {e.Reason}.");
 
             return new DrydockStoreOutcome(
                 e.GridGone ? DrydockStoreResult.SerializeFailed : DrydockStoreResult.Cancelled,
@@ -586,6 +618,8 @@ public sealed partial class DrydockSystem : EntitySystem
         }
         finally
         {
+            ctx.LastPhase = slice.Progress.Phase;
+
             if (!ctx.Committed)
                 UnwindStore(ctx);
 
@@ -713,7 +747,7 @@ public sealed partial class DrydockSystem : EntitySystem
         if (TryComp<DrydockStagingMapComponent>(staging, out var stagingMap))
             stagingMap.Kind = DrydockStagingKind.Stranded;
 
-        Log.Error($"Drydock: the unwind for ship {ctx.ShipId} found nowhere to return {ToPrettyString(gridUid)} to. "
+        Log.Error($"Drydock Log: the unwind for ship {ctx.ShipId} found nowhere to return {ToPrettyString(gridUid)} to. "
                   + $"It is frozen on staging map {ToPrettyString(staging)}, restored and intact, awaiting an admin.");
     }
 
@@ -773,7 +807,7 @@ public sealed partial class DrydockSystem : EntitySystem
         if (data == null
             || TryLoadOntoNewPausedMap(data, "drydock/validation", initializeMap: false) is not { } load)
         {
-            Log.Warning($"Drydock store validation failed for {ToPrettyString(gridUid)}: the document just written would not reload.");
+            Log.Warning($"Drydock Log: store validation failed for {ToPrettyString(gridUid)}: the document just written would not reload.");
             return (true, 0);
         }
 
@@ -794,7 +828,7 @@ public sealed partial class DrydockSystem : EntitySystem
             var subtracted = Math.Abs(liveCount - scratchCount);
             if (subtracted > 15)
             {
-                Log.Warning($"Drydock store validation failed for {ToPrettyString(gridUid)}: entity count mismatch (live={liveCount}, scratch={scratchCount}).");
+                Log.Warning($"Drydock Log: store validation failed for {ToPrettyString(gridUid)}: entity count mismatch (live={liveCount}, scratch={scratchCount}).");
                 return (true, liveCount);
             }
 
@@ -1250,51 +1284,63 @@ public sealed partial class DrydockSystem : EntitySystem
     }
 
     /// <summary>
-    /// Deletes items removed by ship cleaning and returns their total sale value and count, plus a
-    /// per-item tally while the drydock debug cvar is on.
+    /// Deletes items removed by ship cleaning, adding each to the context's sale totals as it goes,
+    /// plus a per-item tally while the drydock debug cvar is on.
     /// </summary>
-    private async Task<(int SalePrice, int PurgedCount, Dictionary<string, (int Quantity, int Entities)>? Items)> PurgeItemsInCleaningProcess(
+    private async Task PurgeItemsInCleaningProcess(
         DrydockStoreContext ctx,
         IDrydockSlice slice)
     {
         if (!ctx.Clean)
-            return (0, 0, null);
+            return;
 
-        var toClear = new List<EntityUid>();
-        var items = _cfg.GetCVar(TriadCCVars.DrydockDebug)
-            ? new Dictionary<string, (int Quantity, int Entities)>()
-            : null;
+        var toClear = new List<(EntityUid Uid, int Price, string Name, int Quantity)>();
+        if (_cfg.GetCVar(TriadCCVars.DrydockDebug))
+            ctx.CleanedItems = new Dictionary<string, (int Quantity, int Entities)>();
 
-        var soldItemsPrice = 0;
-        var purgedCount = 0;
         foreach (var uid in _fidelity.GridTreeList(ctx.GridUid))
         {
             if (!ShouldCleanItem(uid) || ctx.GridUid == uid)
                 continue;
 
             // Don't include contents because all items are enumerated
-            soldItemsPrice += (int)_pricing.GetPrice(uid, false);
-            toClear.Add(uid);
-            purgedCount++;
-
-            if (items == null)
-                continue;
-
-            var name = CleanReportName(uid);
-            var quantity = TryComp<StackComponent>(uid, out var stack) ? stack.Count : 1;
-            var tally = items.GetValueOrDefault(name);
-            items[name] = (tally.Quantity + quantity, tally.Entities + 1);
+            try
+            {
+                var price = (int)_pricing.GetPrice(uid, false);
+                var quantity = TryComp<StackComponent>(uid, out var stack) ? stack.Count : 1;
+                toClear.Add((uid, price, CleanReportName(uid), quantity));
+            }
+            catch (Exception)
+            {
+                Log.Error($"Drydock Log: cleaning failed to price {ToPrettyString(uid)} on {ctx.ShipName} ({ctx.ShipId}).");
+                throw;
+            }
         }
 
-        await StoreSweep(ctx, slice, DrydockPhase.Purge, toClear, uid =>
+        await StoreSweep(ctx, slice, DrydockPhase.Purge, toClear, item =>
         {
-            if (TerminatingOrDeleted(uid))
-                return;
+            if (!TerminatingOrDeleted(item.Uid))
+            {
+                try
+                {
+                    Del(item.Uid);
+                }
+                catch (Exception)
+                {
+                    Log.Error($"Drydock Log: cleaning failed to delete {item.Name} ({item.Uid}) on {ctx.ShipName} ({ctx.ShipId}).");
+                    throw;
+                }
+            }
 
-            Del(uid);
+            ctx.CleanedValue += item.Price;
+            ctx.CleanedCount++;
+
+            if (ctx.CleanedItems is { } items)
+            {
+                var tally = items.GetValueOrDefault(item.Name);
+                items[item.Name] = (tally.Quantity + item.Quantity, tally.Entities + 1);
+            }
         });
-
-        return (soldItemsPrice, purgedCount, items);
     }
 
     // Prototype names rather than entity names, so labelled or renamed items still group together.
