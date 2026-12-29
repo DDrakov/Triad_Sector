@@ -5,6 +5,7 @@ using Content.Server.Power.Components;
 using Content.Server.Power.EntitySystems;
 using Content.Shared.Construction.Components;
 using Robust.Shared.Map;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -51,6 +52,12 @@ public abstract partial class ShipOperator : HTNOperator, IHtnConditionalShutdow
     [DataField]
     public bool RequirePowered = true;
 
+    /// <summary>
+    /// Whether to use tuning from our <see cref="ShipAiProfileComponent"/> instead of this operator's, if we have one.
+    /// </summary>
+    [DataField]
+    public bool UseProfile = false;
+
     public override void Initialize(IEntitySystemManager sysManager)
     {
         base.Initialize(sysManager);
@@ -87,6 +94,12 @@ public abstract partial class ShipOperator : HTNOperator, IHtnConditionalShutdow
             return false;
 
         return true;
+    }
+
+    protected bool TryGetProfile(EntityUid owner, [NotNullWhen(true)] out ShipAiProfileComponent? profile)
+    {
+        profile = null;
+        return UseProfile && EntManager.TryGetComponent(owner, out profile);
     }
 
     public abstract void ConditionalShutdown(NPCBlackboard blackboard);

@@ -2,6 +2,7 @@ using Content.Server.Atmos.Components;
 using Content.Server.Destructible; // Mono
 using Content.Server.Fluids.EntitySystems;
 using Content.Server._Mono.NPC.HTN; // Mono
+using Content.Server._Triad.NPC; // Triad
 using Content.Server.NPC.Queries;
 using Content.Server.NPC.Queries.Considerations;
 using Content.Server.NPC.Queries.Curves;
@@ -534,7 +535,8 @@ public sealed partial class NPCUtilitySystem : EntitySystem
             {
                 var xform = Transform(owner);
                 var ownGrid = xform.GridUid;
-                foreach (var (target, targetComp) in _lookup.GetEntitiesInRange<ShipNpcTargetComponent>(_transform.GetMapCoordinates(xform), shuttlesQuery.Range))
+                var targetRange = CompOrNull<ShipAiProfileComponent>(owner)?.TargetRange ?? shuttlesQuery.Range; // Triad
+                foreach (var (target, targetComp) in _lookup.GetEntitiesInRange<ShipNpcTargetComponent>(_transform.GetMapCoordinates(xform), targetRange)) // Triad: shuttlesQuery.Range -> targetRange
                 {
                     var targetXform = Transform(target);
                     var targetGrid = targetXform.GridUid;
@@ -542,7 +544,7 @@ public sealed partial class NPCUtilitySystem : EntitySystem
                           // ..and our (non-)need for grid is equal to the (non-)absence of a grid
                           && (targetComp.NeedGrid == NpcTargetGridMode.OnGrid) == (targetGrid == null)
                         || targetGrid == ownGrid
-                        || (_transform.GetWorldPosition(target) - _transform.GetWorldPosition(xform)).Length() > shuttlesQuery.Range
+                        || (_transform.GetWorldPosition(target) - _transform.GetWorldPosition(xform)).Length() > targetRange // Triad: shuttlesQuery.Range -> targetRange
                         || targetComp.NeedPower && !this.IsPowered(target, EntityManager)
                         || targetGrid != null && _whitelistSystem.IsBlacklistPass(shuttlesQuery.Blacklist, targetGrid.Value))
                     {

@@ -40,7 +40,7 @@ public sealed partial class ShipFireGunsOperator : ShipOperator // Triad: HTNOpe
         if (comp == null)
             return;
 
-        comp.LeadingAccuracy = LeadingAccuracy;
+        comp.LeadingAccuracy = TryGetProfile(uid, out var profile) ? profile.LeadingAccuracy : LeadingAccuracy; // Triad: profile
     }
 
     public override HTNOperatorStatus Update(NPCBlackboard blackboard, float frameTime)

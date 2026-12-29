@@ -166,6 +166,24 @@ public sealed partial class ShipMoveToOperator : ShipOperator // Triad: HTNOpera
         comp.Range = Range;
         comp.RangeTolerance = RangeTolerance;
         comp.TargetRotation = TargetRotation;
+
+        // Triad
+        if (!TryGetProfile(uid, out var profile))
+            return;
+
+        comp.AlwaysFaceTarget = profile.AlwaysFaceTarget;
+        comp.AvoidCollisions = profile.AvoidCollisions;
+        comp.AvoidProjectiles = profile.AvoidProjectiles;
+        comp.BrakeThreshold = profile.BrakeThreshold;
+        comp.EvasionSectorCount = profile.EvasionSectorCount;
+        comp.EvasionSectorDepth = profile.EvasionSectorDepth;
+        comp.InRangeMaxSpeed = profile.InRangeMaxSpeed;
+        comp.LeadingEnabled = profile.LeadingEnabled;
+        comp.Mode = profile.Mode;
+        comp.OrbitOffset = Angle.FromDegrees(profile.OrbitOffset);
+        comp.Range = profile.Range;
+        comp.RangeTolerance = profile.RangeTolerance;
+        comp.TargetRotation = profile.TargetRotation;
     }
 
     public override HTNOperatorStatus Update(NPCBlackboard blackboard, float frameTime)
