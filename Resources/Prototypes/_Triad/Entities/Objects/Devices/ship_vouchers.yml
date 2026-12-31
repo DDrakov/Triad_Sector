@@ -3,7 +3,7 @@
   abstract: true
   parent: BaseShipVoucher
   id: BaseShipDSID
-  name: ship dedicated ship id
+  name: dedicated ship id
   description: Contains the necessary data for a shipyard console to produce a certain design.
   components:
   - type: Sprite
@@ -31,6 +31,27 @@
 
 - type: entity
   parent: [BaseShipDSID, BaseClass2AShipContraband]
+  id: ShipVoucherTdfTier0M
+  name: tier 0M dedicated ship ID
+  description: A variant of the standard tier 0 ship ID for medics, granting access to their specialty ship on top of the basic options.
+  components:
+  - type: Sprite
+    layers:
+    - state: tdf_id_handle
+    - state: motherboard
+    - state: tier_0
+    - state: tdf_logo
+  - type: ShipyardVoucher
+    destroyOnEmpty: true
+    consoleTypes: [Security]
+    companyName: TDF
+    vessels:
+    - Jester
+    - Shepherd
+    - Mercy
+
+- type: entity
+  parent: [BaseShipDSID, BaseClass2AShipContraband]
   id: ShipVoucherTdfTier1
   name: tier 1 dedicated ship ID
   description: Despite the different mere in number, this DSID grants TDF personnel with higher access of different ships that can be a foundation of a patrol force or the backbone of and fleet action. Even though the resource cost goes high, it's only fair no?
@@ -46,9 +67,8 @@
     consoleTypes: [Security]
     companyName: TDF
     vessels:
-    - Grunder
-    - Jester
-    - Shepherd
+    - Knight
+    - Mercy
 
 - type: entity
   parent: [BaseShipDSID, BaseClass2AShipContraband]
@@ -67,8 +87,8 @@
     consoleTypes: [Security]
     companyName: TDF
     vessels:
-    - Mercy
-    - Adjutant
+    - Basilisk
+    - Arbalest
 
 - type: entity
   parent: [BaseShipDSID, BaseClass2AShipContraband]
@@ -86,10 +106,7 @@
     destroyOnEmpty: true
     consoleTypes: [Security]
     companyName: TDF
-    vessels:
-    - Knight
-    - Arbalest
-    - Basilisk
+    #vessels: To be used for cruiser sized ships
 
 - type: entity
   parent: [BaseShipDSID, BaseClass2AShipContraband]
@@ -107,3 +124,4 @@
     destroyOnEmpty: true
     consoleTypes: [Security]
     companyName: TDF
+    #vessels: To be used for capital sized ships

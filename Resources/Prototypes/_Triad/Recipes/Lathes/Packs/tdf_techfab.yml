@@ -69,7 +69,7 @@
   recipes:
   - BasicVoucherTDF
   - IntermediateVoucherTDF
-  - AdvancedVoucherTDF
+  #- AdvancedVoucherTDF Add back once we have ships to spawn with it.
 
 - type: latheRecipePack
   id: TDFGearDynamic

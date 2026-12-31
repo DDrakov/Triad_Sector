@@ -69,6 +69,16 @@
     containers:
       board: [ DoorElectronicsFrontierCommand ]
 
+# TDF
+- type: entity
+  parent: AirlockHeavyEngineering # Just for the color
+  id: AirlockHeavyEngineeringTDFLocked
+  suffix: TDF, Locked
+  components:
+  - type: ContainerFill
+    containers:
+      board: [ DoorElectronicsSecurity ] # Actually TDF
+
 # Command (Ship captain)
 
 - type: entity

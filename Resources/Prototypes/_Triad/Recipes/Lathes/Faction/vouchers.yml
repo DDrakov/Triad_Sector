@@ -28,18 +28,19 @@
     Silver: 5000
     Gold: 5000
 
-- type: latheRecipe
-  parent: BaseVoucherRecipe
-  id: AdvancedVoucherTDF
-  result: ShipVoucherTdfTier3
-  completetime: 90
-  materials:
-    Steel: 60000
-    Plasteel: 20000
-    Plastic: 1000
-    Glass: 15000
-    Plasma: 15000
-    Uranium: 20000
-    Silver: 7000
-    Gold: 7000
+# Add this back once it has ships to spawn with it.
+#- type: latheRecipe
+#  parent: BaseVoucherRecipe
+#  id: AdvancedVoucherTDF
+#  result: ShipVoucherTdfTier3
+#  completetime: 90
+#  materials:
+#    Steel: 60000
+#    Plasteel: 20000
+#    Plastic: 1000
+#    Glass: 15000
+#    Plasma: 15000
+#    Uranium: 20000
+#    Silver: 7000
+#    Gold: 7000
 

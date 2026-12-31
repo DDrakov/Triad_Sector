@@ -5,7 +5,7 @@
   id: Basilisk
   parent: BaseVesselTdf
   name: TDF Basilisk
-  description: Created during the highest fervor of liberation, basilisk are designed to be the main battleline of CDF, now TDF fleet composition. It's armaments of 4 CYREXA and 4 AK570 are aimed to punish those who enter it's line of sight, but it will struggle to maintain it's flank security.
+  description: "Created during the highest fervor of liberation, Basilisks are designed to be the main battleline of CDF, now TDF fleet composition. Mounting four 220mm CYREXAs and four 57mm AK570s, the Basilisk punishes those who enter it's line of sight, but it will struggle to maintain it's flank security. AME overloads can be catastrophic, adding to the Basilisk's reputation as a ship for the TDF's bravest."
   price: 192000
   category: Cruiser
   group: Security
@@ -13,7 +13,7 @@
   shuttlePath: /SharedMaps/_Triad/Shuttles/TDF/basilisk.yml
   guidebookPage: Null
   class:
-  - Patrol
+  - Combat
   engine:
   - AME
 

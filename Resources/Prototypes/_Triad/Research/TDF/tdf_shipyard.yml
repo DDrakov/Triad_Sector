@@ -25,16 +25,17 @@
   - UniversalMaterialResearchT1
   position: 13, 3
 
-- type: technology
-  id: TdfTier3Ship
-  name: research-discipline-tdf-shipyard-tier3
-  entityIcon: ShipVoucherTdfTier3
-  discipline: TdfShipyard
-  tier: 3
-  cost: 40000
-  recipeUnlocks:
-  - AdvancedVoucherTDF
-  technologyPrerequisites:
-  - TdfTier2Ship
-  - UniversalMaterialResearchT1
-  position: 13, 4
+# Add this back once we have ships to buy with it.
+#- type: technology
+#  id: TdfTier3Ship
+#  name: research-discipline-tdf-shipyard-tier3
+#  entityIcon: ShipVoucherTdfTier3
+#  discipline: TdfShipyard
+#  tier: 3
+#  cost: 40000
+#  recipeUnlocks:
+#  - AdvancedVoucherTDF
+#  technologyPrerequisites:
+#  - TdfTier2Ship
+#  - UniversalMaterialResearchT1
+#  position: 13, 4
