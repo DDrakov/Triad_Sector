@@ -375,7 +375,7 @@ public sealed partial class DrydockSystem : EntitySystem
                     Log.Error($"Drydock Log: clean payout failed: {netSale} not paid to {ToPrettyString(ownerUid.Value)} for {ctx.CleanedCount} items. ship={shipName} id={shipId}");
 
                 var popupText = Loc.GetString("shipyard-console-clean-sale-payment",
-                    ("amount", cleanTax),
+                    ("amount", netSale),
                     ("count", ctx.CleanedCount),
                     ("tax", taxRate));
                 _shipyard.ConsolePopup(ownerUid.Value, popupText);
