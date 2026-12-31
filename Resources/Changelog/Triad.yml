@@ -7389,3 +7389,13 @@ Entries:
   id: 2836
   time: '2026-12-29T19:31:09.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1012
+- author: Nox38
+  changes:
+    - type: Tweak
+      message: >-
+        TDF has recently acquired modernized Mark 2 variants of the Basilisk,
+        which are quickly phasing out existing models. Improvements include
+        better armoring and hardsuits for the crew.
+  id: 2837
+  time: '2026-12-31T01:30:37.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/901
