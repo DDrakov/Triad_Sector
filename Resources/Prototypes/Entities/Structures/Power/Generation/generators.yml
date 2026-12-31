@@ -299,6 +299,16 @@
   - type: ShipRepairable
     repairTime: 10
     repairCost: 20
+# Triad Start: Makes RTGs show up on the mass scanner
+  - type: RadarBlip
+    visibleFromOtherGrids: true
+    gridConfig:
+      color: "#fcba03"
+      shape: Square
+      respectZoom: true
+      rotate: true
+      bounds: "-0.5,-0.5,0.5,0.5"
+# Triad End
 
 # TODO: need radioactive fallout when destroyed
 

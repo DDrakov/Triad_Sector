@@ -191,7 +191,7 @@
     shape: diamond
     gridConfig:
       color: "#03f8fc"
-      shape: Square
+      shape: Diamond # Triad: Updates computer radar blips to be diamonds and not squares
       respectZoom: true
       rotate: true
       bounds: "-0.5,-0.5,0.5,0.5"

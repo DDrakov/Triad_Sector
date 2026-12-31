@@ -125,7 +125,7 @@
       shape: Square
       respectZoom: true
       rotate: true
-      bounds: "-1.5,-1.5,1.5,1.5"
+      bounds: "-0.5,-0.5,0.5,0.5" # Triad: Updates the AME controller radar blip to be a 1x1 square to represent it's actual size
 
 - type: entity
   categories: [ HideSpawnMenu ]
@@ -258,3 +258,13 @@
   - type: ShipRepairable
     repairTime: 4
     repairCost: 15
+# Triad Start: Adds a radar blip to the AME shielding so the size of an AME is accurate on the mass scanner
+  - type: RadarBlip
+    visibleFromOtherGrids: true
+    gridConfig:
+      color: "#fcba03"
+      shape: Square
+      respectZoom: true
+      rotate: true
+      bounds: "-0.5,-0.5,0.5,0.5"
+# Triad End

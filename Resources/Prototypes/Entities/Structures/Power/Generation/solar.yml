@@ -58,11 +58,20 @@
     repairTo: SolarPanel
     repairTime: 1
     repairCost: 2
-  # Triad
+  # Triad Start: Adds "IgnoreThrusterDamage" tag and makes solars appear on the mass scanner
   - type: Tag
     tags:
     - IgnoreThrusterDamage
+  - type: RadarBlip
+    visibleFromOtherGrids: true
+    gridConfig:
+      color: "#fcba03"
+      shape: Square
+      respectZoom: true
+      rotate: false
+      bounds: "-0.5,-0.5,0.5,0.5"
   # End Triad
+
 
 - type: entity
   id: SolarPanelPlasma
