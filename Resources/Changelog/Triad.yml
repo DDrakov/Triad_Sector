@@ -7399,3 +7399,10 @@ Entries:
   id: 2837
   time: '2026-12-31T01:30:37.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/901
+- author: rebaserHEAD
+  changes:
+    - type: Fix
+      message: Thrown items can land in disposal units again, about two times in three
+  id: 2838
+  time: '2026-12-31T18:00:19.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1017
