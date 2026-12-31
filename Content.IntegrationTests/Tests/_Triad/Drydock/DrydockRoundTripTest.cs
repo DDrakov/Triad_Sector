@@ -14,6 +14,7 @@ using Content.Server._NF.Market.Components;
 using Content.Server.Atmos.Piping.Binary.Components;
 using Content.Server.Atmos.Piping.Trinary.Components;
 using Content.Server.Database;
+using Content.Server.DeviceLinking.Systems;
 using Content.Server.DeviceNetwork.Systems;
 using Content.Server.Lathe.Components;
 using Content.Server.Mind;
@@ -37,6 +38,7 @@ using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.DeviceLinking;
 using Content.Shared.DeviceNetwork.Components;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.Components;
@@ -92,6 +94,7 @@ namespace Content.IntegrationTests.Tests._Triad.Drydock
         private const string SmartFridgeProtoId = "SmartFridge";
         private const string InteractorProtoId = "Interactor";
         private const string AudioProtoId = "Audio";
+        private const string LinkableProtoId = "LogicGateOr";
         private static readonly ProtoId<DamageTypePrototype> BluntDamage = "Blunt";
         private const string GunneryServerProtoId = "GunneryServerUltra";
         private const string GunneryConsoleProtoId = "ComputerGunneryConsole";
@@ -188,6 +191,73 @@ namespace Content.IntegrationTests.Tests._Triad.Drydock
                     Assert.That(shipMap, Is.Not.Null, "A presented ship is on a live map.");
                     Assert.That(onStagingMap, Is.False, "The ship left the staging map for the station's.");
                 });
+            });
+
+            await pair.CleanReturnAsync();
+        }
+
+        /// <summary>
+        /// Two links to devices that left the ship used to share the key "invalid" and fail the save.
+        /// They must be dropped, and the link that is still aboard must survive the round trip.
+        /// </summary>
+        [Test]
+        public async Task LinksToDevicesOffTheShipDoNotBlockAStore()
+        {
+            await using var pair = await PoolManager.GetServerClient();
+            var server = pair.Server;
+            var entMan = server.EntMan;
+
+            var db = server.ResolveDependency<IServerDbManager>();
+            var drydock = server.System<DrydockSystem>();
+            var links = server.System<DeviceLinkSystem>();
+            var xformSys = server.System<SharedTransformSystem>();
+
+            var owner = Guid.NewGuid();
+            await DrydockTestHelpers.InsertPlayer(db, owner);
+            await server.ResolveDependency<DrydockStore>().AddBerth(owner, ShipSizeClass.Supercapital, DrydockBerthKind.Granted, 0, null, null);
+
+            var (station, shipGrid, _) = await BuildShipAndStation(pair);
+
+            // Moved off in the same tick as the control, so nothing can tidy them up before the store.
+            await server.WaitAssertion(() =>
+            {
+                var source = entMan.SpawnEntity(LinkableProtoId, new EntityCoordinates(shipGrid, new Vector2(0.5f, 0.5f)));
+                var kept = entMan.SpawnEntity(LinkableProtoId, new EntityCoordinates(shipGrid, new Vector2(2.5f, 0.5f)));
+                var lostA = entMan.SpawnEntity(LinkableProtoId, new EntityCoordinates(shipGrid, new Vector2(0.5f, 2.5f)));
+                var lostB = entMan.SpawnEntity(LinkableProtoId, new EntityCoordinates(shipGrid, new Vector2(2.5f, 2.5f)));
+
+                var map = entMan.GetComponent<TransformComponent>(shipGrid).MapUid!.Value;
+                var outOfRange = entMan.SpawnEntity(LinkableProtoId, new EntityCoordinates(map, new Vector2(500f, 500f)));
+
+                foreach (var sink in new[] { kept, lostA, lostB })
+                    Assert.That(links.ToggleLink(null, source, sink, "Output", "InputA"), Is.True, "Control: the link was made.");
+
+                Assert.That(links.ToggleLink(null, source, outOfRange, "Output", "InputA"), Is.False, "Control: the link was refused.");
+
+                xformSys.SetCoordinates(lostA, new EntityCoordinates(map, new Vector2(20f, 20f)));
+                xformSys.SetCoordinates(lostB, new EntityCoordinates(map, new Vector2(22f, 20f)));
+
+                Assert.That(entMan.GetComponent<DeviceLinkSourceComponent>(source).LinkedPorts.Keys, Is.EquivalentTo(new[] { kept, lostA, lostB }),
+                    "Leaving the ship keeps a link, and a refused link leaves no entry.");
+            });
+
+            var (result, shipId) = await DrydockTestHelpers.RunOnServer(pair, () => drydock.TryStoreShip(shipGrid, owner, null));
+            Assert.That(result, Is.EqualTo(DrydockStoreResult.Success));
+            await pair.RunTicksSync(5);
+
+            var retrieved = await DrydockTestHelpers.RunOnServer(pair, () => drydock.TryRetrieveShip(shipId!.Value, owner, station, null));
+            Assert.That(retrieved.Result, Is.EqualTo(DrydockRetrieveResult.Success));
+            var grid = retrieved.Grid!.Value;
+            await pair.RunTicksSync(5);
+
+            await server.WaitAssertion(() =>
+            {
+                var linked = ChildrenWith<DeviceLinkSourceComponent>(entMan, grid)
+                    .SelectMany(uid => entMan.GetComponent<DeviceLinkSourceComponent>(uid).LinkedPorts.Keys)
+                    .ToList();
+
+                Assert.That(linked, Has.Count.EqualTo(1), "Only the link that stayed aboard came back.");
+                Assert.That(entMan.GetComponent<TransformComponent>(linked[0]).GridUid, Is.EqualTo(grid), "It points at the device on the retrieved ship.");
             });
 
             await pair.CleanReturnAsync();

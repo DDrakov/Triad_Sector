@@ -136,7 +136,7 @@ shipyard-console-move-item = Berth {$berth}
 shipyard-console-prompt-cancel = Cancel
 
 shipyard-console-clean-confirm-title = Cleaning confirmation for {$ship}
-shipyard-console-clean-confirm-body = Are you sure you want to clean {$ship}? Your ship will be cleared of any loose items or hazards when it arrives at the drydock. [color=red]All loose items are sold, with you receiving 75 percent of the sell value. This request cannot be undone when it is made.[/color] [bold]There are no extra fees to cleaning a ship[/bold].
+shipyard-console-clean-confirm-body = Are you sure you want to clean {$ship}? Your ship will be cleared of any loose items or hazards when it arrives at the drydock. [color=red]All loose items are sold, with you receiving 65 percent of the sell value. This request cannot be undone when it is made.[/color] [bold]There are no extra fees to cleaning a ship[/bold].
 shipyard-console-clean-confirm-button = Clean {$ship}
 shipyard-console-clean-sale-payment = You have been paid ${$amount} (after { TOSTRING($tax, "P0") } tax) for the {$count} item(s) sold during cleaning.
 shipyard-console-store-preserved-moved = {$count} item(s) that cannot be stored with the ship were moved to the shipyard console.

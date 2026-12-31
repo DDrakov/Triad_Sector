@@ -447,11 +447,16 @@ public abstract partial class SharedDeviceLinkSystem : EntitySystem
         }
         else
         {
-            if (!sourceComponent.Ports.Contains(source) || !sinkComponent.Ports.Contains(sink))
-                return false;
+            // Triad: a refused link must not leave its empty entry behind
+            if (!sourceComponent.Ports.Contains(source)
+                || !sinkComponent.Ports.Contains(sink)
+                || !CanLink(userId, sourceUid, sinkUid, source, sink, true, sourceComponent))
+            {
+                if (linkedPorts.Count == 0)
+                    sourceComponent.LinkedPorts.Remove(sinkUid);
 
-            if (!CanLink(userId, sourceUid, sinkUid, source, sink, true, sourceComponent))
                 return false;
+            }
 
             outputs.Add(sinkUid);
             linkedPorts.Add((source, sink));
