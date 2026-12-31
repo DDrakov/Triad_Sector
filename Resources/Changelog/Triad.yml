@@ -7423,3 +7423,12 @@ Entries:
   id: 2839
   time: '2026-12-31T18:02:31.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1015
+- author: DDrakov
+  changes:
+    - type: Fix
+      message: Remove invalids upon saving/storing grid.
+    - type: Fix
+      message: Fix popup and text for drydock clean.
+  id: 2840
+  time: '2026-12-31T18:03:38.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1019
