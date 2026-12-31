@@ -7406,3 +7406,20 @@ Entries:
   id: 2838
   time: '2026-12-31T18:00:19.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1017
+- author: BoskiYourk
+  changes:
+    - type: Add
+      message: >-
+        Added radar blips to drone cores, RTGs, solars, gunnery servers, and
+        shield generators
+    - type: Tweak
+      message: >-
+        Computers that had radar blips now display as a diamond instead of a
+        square
+    - type: Tweak
+      message: AMEs now properly display their size on the mass scanner
+    - type: Fix
+      message: Large thruster radar blips now display properly on ships
+  id: 2839
+  time: '2026-12-31T18:02:31.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1015
