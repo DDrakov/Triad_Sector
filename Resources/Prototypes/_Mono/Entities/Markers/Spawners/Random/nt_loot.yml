@@ -301,16 +301,13 @@
         - id: ClothingOuterHardsuitERTJanitor
         - id: ClothingOuterHardsuitERTMailCarrier
       - !type:GroupSelector
-        weight: 1.745
+        weight: 1.92
         children:
         - id: ClothingOuterHardsuitERTMedical
         - id: ClothingOuterHardsuitERTSecurity
       - !type:GroupSelector
-        weight: 0.04
-        children:
-        - id: ClothingOuterHardsuitERTChaplain
-      - !type:GroupSelector
-        weight: 0.01
+        weight: 0.33
         children:
         - id: ClothingOuterHardsuitERTLeader
+        - id: ClothingOuterHardsuitERTChaplain
 # Triad End
