@@ -7439,3 +7439,13 @@ Entries:
   id: 2841
   time: '2027-01-01T17:27:48.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1022
+- author: AbsolSkies
+  changes:
+    - type: Add
+      message: >-
+        Added upgrading placed windows. This allows you to interact with a
+        directional/regular window with uranium, plasma, metal rods, plastic, or
+        brass to upgrade them.
+  id: 2842
+  time: '2027-01-01T23:47:22.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1020
