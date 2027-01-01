@@ -7432,3 +7432,10 @@ Entries:
   id: 2840
   time: '2026-12-31T18:03:38.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1019
+- author: Malfaltto
+  changes:
+    - type: Fix
+      message: Fixed cyan carpet misalignment on center corner.
+  id: 2841
+  time: '2027-01-01T17:27:48.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1022
