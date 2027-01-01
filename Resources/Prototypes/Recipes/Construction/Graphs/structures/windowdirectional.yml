@@ -60,6 +60,26 @@
               doAfter: 1
             - tool: Anchoring
               doAfter: 2
+        - to: plasmaWindowDirectional
+          steps:
+          - material: Plasma
+            amount: 1
+            doAfter: 0.5
+        - to: uraniumWindowDirectional
+          steps:
+          - material: Uranium
+            amount: 1
+            doAfter: 0.5
+        - to: windowClockworkDirectional
+          steps:
+          - material: Brass
+            amount: 1
+            doAfter: 1
+        - to: windowReinforcedDirectional
+          steps:
+          - material: MetalRod
+            amount: 1
+            doAfter: 1
 
     - node: windowReinforcedDirectional
       entity: WindowReinforcedDirectional
@@ -79,6 +99,16 @@
               doAfter: 1
             - tool: Anchoring
               doAfter: 2
+        - to: plasmaReinforcedWindowDirectional
+          steps:
+          - material: Plasma
+            amount: 1
+            doAfter: 0.5
+        - to: uraniumReinforcedWindowDirectional
+          steps:
+          - material: Uranium
+            amount: 1
+            doAfter: 0.5
 
     - node: plasmaWindowDirectional
       entity: PlasmaWindowDirectional
@@ -98,6 +128,11 @@
               doAfter: 2
             - tool: Anchoring
               doAfter: 3
+        - to: plasmaReinforcedWindowDirectional
+          steps:
+          - material: MetalRod
+            amount: 1
+            doAfter: 0.5
 
     - node: windowClockworkDirectional
       entity: WindowClockworkDirectional
@@ -136,6 +171,7 @@
               doAfter: 2
             - tool: Anchoring
               doAfter: 3
+
     - node: uraniumWindowDirectional
       entity: UraniumWindowDirectional
       edges:
@@ -154,6 +190,11 @@
               doAfter: 2
             - tool: Anchoring
               doAfter: 3
+        - to: uraniumReinforcedWindowDirectional
+          steps:
+          - material: MetalRod
+            amount: 1
+            doAfter: 0.5
 
     - node: uraniumReinforcedWindowDirectional
       entity: UraniumReinforcedWindowDirectional
