@@ -25,3 +25,41 @@
     sprite: _Triad/Clothing/Mask/vox_trochar.rsi
   - type: BreathMask
   # note the absence of ingestion blocker, identity blocker, and any snout hide components.
+
+- type: entity
+  parent: ClothingMaskBase
+  id: ClothingMaskGoliath
+  name: goliath mask
+  description: A mask made up of an EVA helmet, a chunk of xeno chitin, the tattered remains of a goliath cloak, and some intercom scrap. It has an alien-sounding voice modulator built in that wouldn't hide ones identity well. Why does it sound so strange?
+  components:
+  - type: Sprite
+    sprite: _Triad/Clothing/Mask/goliathmask.rsi
+    layers:
+    - state: icon
+    - state: icon-unshaded
+      shader: unshaded
+  - type: Clothing
+    clothingVisuals:
+      mask:
+      - state: equipped-mask
+      - state: equipped-mask-unshaded
+        shader: unshaded
+      mask-vox:
+      - state: equipped-mask-vox
+      - state: equipped-mask-unshaded-vox
+        shader: unshaded
+      mask-hydrakin:
+      - state: equipped-mask-hydrakin
+      - state: equipped-mask-unshaded-hydrakin
+        shader: unshaded
+  - type: Construction
+    graph: GoliathMask
+    node: ClothingMaskGoliath
+  - type: SpeechSoundsReplacer
+    speechSounds: GoliathMask
+  - type: BreathMask
+  - type: HideLayerClothing
+    slots:
+    - Snout
+  - type: IdentityBlocker
+    coverage: MOUTH

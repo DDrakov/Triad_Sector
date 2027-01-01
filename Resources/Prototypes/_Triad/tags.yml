@@ -114,6 +114,16 @@
 - type: Tag
   id: SafetyDepositBox
 
+# Goliath Mask parts
+- type: Tag
+  id: GoliathCloak
+
+- type: Tag
+  id: XenoChitin
+
+- type: Tag
+  id: IntercomParts
+
 # Wallmount recharger crafting tag
 - type: Tag
   id: RechargerElectronics
