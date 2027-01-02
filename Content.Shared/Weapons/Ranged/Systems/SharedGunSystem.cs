@@ -649,7 +649,8 @@ public abstract partial class SharedGunSystem : EntitySystem
                     RaiseLocalEvent(ent.Value, ref hitscanEv);
 
                     // Mono start
-                    Spawn(hitscanammo.CasingPrototype, fromEnt);
+                    if (hitscanammo.CasingPrototype != null) // Triad: a null prototype spawns a blank entity
+                        Spawn(hitscanammo.CasingPrototype, fromEnt);
                     Del(ent);
                     // Mono end
                     break;
