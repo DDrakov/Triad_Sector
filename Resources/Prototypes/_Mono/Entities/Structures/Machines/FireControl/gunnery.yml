@@ -43,6 +43,16 @@
     id: GunneryServer
   - type: StaticPrice
     price: 200
+# Triad Start: Makes gunnery servers appear on the mass scanner
+  - type: RadarBlip
+    visibleFromOtherGrids: true
+    gridConfig:
+      color: "#fc9403"
+      shape: Square
+      respectZoom: true
+      rotate: true
+      bounds: "-0.5,-0.5,0.5,0.5"
+# Triad End
 
 - type: entity
   id: GunneryServerLow
@@ -216,7 +226,7 @@
     repairCost: 150
   - type: SavingContraband # Triad
     examineText: ship-saving-contraband-3-text
-    
+
 # Monolith : Gunnery Computer
 - type: entity
   parent: BaseComputerAiAccess
@@ -302,7 +312,7 @@
     shape: diamond
     gridConfig:
       color: "#fc9403"
-      shape: Square
+      shape: Diamond # Triad: Updates computer radar blips to be diamonds and not squares
       respectZoom: true
       rotate: true
       bounds: "-0.5,-0.5,0.5,0.5"

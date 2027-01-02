@@ -149,6 +149,16 @@
         volume: -6
         maxDistance: 4
         variation: 0.1
+# Triad Start: Makes shield generators appear on the mass scanner
+  - type: RadarBlip
+    visibleFromOtherGrids: true
+    gridConfig:
+      color: "#87CEEB"
+      shape: Square
+      respectZoom: true
+      rotate: true
+      bounds: "-0.5,-0.5,0.5,0.5"
+# Triad End
 
 # POI
 - type: entity

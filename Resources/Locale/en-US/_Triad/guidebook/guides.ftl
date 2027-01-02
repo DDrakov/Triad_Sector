@@ -1,6 +1,9 @@
 guide-entry-shipyard-gondola = Gondola
 guide-entry-shipyard-behir = Behir
 
+guide-entry-drydock = Drydock
+guide-entry-impound-lot = Impound Lot
+
 guide-entry-section1 = Out of Character Interactions
 guide-entry-section2 = In Character Interactions
 guide-entry-section3 = Roleplay Standards
@@ -26,3 +29,27 @@ guide-entry-tdf-sop-naval-engagements = III. Naval Engagements
 guide-entry-tdf-sop-arrest-procedure = IV. Arrest Procedure
 guide-entry-tdf-sop-coc = V. Chain of Command
 guide-entry-tdf-sop-command-authority = VI. Command Authority
+
+guide-entry-lore = Lore
+guide-entry-lore-full-timeline = Full Timeline
+guide-entry-lore-corporate-war = The Corporate War
+guide-entry-lore-fifty-year-war = The 50-Year War
+guide-entry-lore-great-turnover = The Great Turnover
+guide-entry-lore-false-hope = The False Hope
+guide-entry-lore-fanatic-doctrine = The Fanatic Doctrine
+guide-entry-lore-picking-up-the-pieces = Picking Up The Pieces
+guide-entry-lore-present-day = Present Day
+
+guide-entry-major-factions = Major Factions
+guide-entry-major-faction-tdf = Triad Defense Force
+guide-entry-major-faction-tfa = Triad Frontier Association
+guide-entry-major-faction-ict = Imperial Coalition of Tau
+guide-entry-major-faction-sd = Solarian Directives
+
+guide-entry-minor-factions = Minor Factions
+guide-entry-minor-faction-hzd = Holk and Zis Dynamics
+
+guide-entry-modificationstation-recipes = Modification Station
+guide-entry-mso-recipes = MSO-Brand Recipes
+guide-entry-modificationstation-downgrades = Equipment Downgrading
+guidebook-food-processing-type-modification-station = assemble

@@ -154,7 +154,7 @@
     sprite: Clothing/Neck/Cloaks/goliathcloak.rsi
   - type: ToggleableClothing # Goobstation - Modsuits change
     clothingPrototypes:
-      neck: ClothingHeadHatHoodGoliathCloak
+      head: ClothingHeadHatHoodGoliathCloak
     requiredSlot:
     - neck
     slot: head
@@ -165,6 +165,9 @@
   - type: ContainerContainer
     containers:
       toggleable-clothing: !type:Container {}
+  - type: Tag
+    tags:
+    - GoliathCloak # Triad Added for Goliath Mask crafting
 
 - type: entity
   parent: ClothingNeckBase

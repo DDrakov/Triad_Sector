@@ -28,11 +28,22 @@ public sealed partial class ChatSystem
         var ent = Identity.Entity(source, EntityManager);
         string name = FormattedMessage.EscapeText(nameOverride ?? Name(ent));
 
+        /* Triad start - special treatment for emotes with possessives
+         * e.g. "@'s eyes widen" results in "[name]'s eyes widen" as opposed to
+         * "[name] 's eyes widen"
+         */
+        var message = FormattedMessage.RemoveMarkupOrThrow(action);
+        var meWrapMessage = message.StartsWith("'")
+            ? "chat-manager-entity-subtle-wrap-message-possessive"
+            : "chat-manager-entity-subtle-wrap-message"
+            ;
+
         // Emotes use Identity.Name, since it doesn't actually involve your voice at all.
-        var wrappedMessage = Loc.GetString("chat-manager-entity-subtle-wrap-message",
+        var wrappedMessage = Loc.GetString(meWrapMessage,
             ("entityName", name),
             ("entity", ent),
             ("message", action)); // Floofstation - DO NOT remove markup, there's an EscapeText call upstream.
+        /* Triad end */
 
         SendInSubtleRange(ChatChannel.Subtle, source, action, wrappedMessage, range);
 

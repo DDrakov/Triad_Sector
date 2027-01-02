@@ -1,0 +1,34 @@
+- type: constructionGraph
+  id: GoliathMask
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: ClothingMaskGoliath
+      steps:
+      - tag: HelmetEVA
+        name: recipes-goliath-mask-eva
+        icon:
+          sprite: Clothing/Head/Helmets/eva_large.rsi
+          state: icon
+        doAfter: 2.5
+      - tag: GoliathCloak
+        name: recipes-goliath-mask-cloak
+        icon:
+          sprite: Clothing/Neck/Cloaks/goliathcloak.rsi
+          state: icon
+        doAfter: 2.5
+      - tag: IntercomParts
+        name: recipes-goliath-mask-intercom
+        icon:
+          sprite: Objects/Materials/Scrap/generic.rsi
+          state: junk-intercom-1
+        doAfter: 2.5
+      - tag: XenoChitin
+        name: recipes-goliath-mask-xeno
+        icon:
+          sprite: _Mono/Objects/Specific/Xeno/xeno_materials.rsi
+          state: chitin-chunk    
+        doAfter: 2.5
+  - node: ClothingMaskGoliath
+    entity: ClothingMaskGoliath

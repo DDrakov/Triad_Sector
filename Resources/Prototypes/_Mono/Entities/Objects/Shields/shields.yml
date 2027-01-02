@@ -58,10 +58,11 @@
     - type: Blocking
       passiveBlockModifier:
         coefficients:
-          Blunt: .75
-          Slash: .75
+          # Start of Triad Change: Updates the passive block modifiers of the hardlight shield
+          Blunt: 0.75
+          Slash: 0.75
           Piercing: 0.75
-          Heat: 0.85
+          # Triad End
       activeBlockModifier:
         coefficients:
           Blunt: .5
@@ -81,7 +82,11 @@
     - type: Battery
       maxCharge: 60
       startingCharge: 60
+    # Triad Start: increases the autoRechargeRate and adds an autoRechargePause on the hardlight shield
     - type: BatterySelfRecharger
       autoRecharge: true
-      autoRechargeRate: 3
+      autoRechargeRate: 6
+      autoRechargePause: true
+      autoRechargePauseTime: 7.5
+    # Triad End
     - type: RechargeableBlocking

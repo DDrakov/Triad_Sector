@@ -4,13 +4,16 @@ using Content.Shared._Triad.ContrabandPermit;
 using Content.Shared.CartridgeLoader;
 using Content.Server.CartridgeLoader;
 using Content.Shared.Database;
+using Content.Shared.GameTicking;
 using Content.Shared.PDA;
 using Content.Server._NF.SectorServices;
 using Content.Shared._Triad.Humanoid;
 using System.Runtime.InteropServices;
 using Content.Server.Radio.EntitySystems;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Network;
 using Content.Server.Mind;
+using Content.Shared.Mind;
 using Robust.Server.GameStates;
 using Content.Shared.Humanoid;
 using Content.Server.Preferences.Managers;
@@ -49,6 +52,26 @@ public sealed partial class ContrabandPermitSystem : SharedContrabandPermitSyste
         SubscribeLocalEvent<ContrabandPermittableComponent, ContrabandPermitRevokedEvent>(OnPermitRevoked);
 
         SubscribeLocalEvent<ContrabandPermitItemComponent, EntityTerminatingEvent>(OnPermitItemTerminating);
+        SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawnComplete);
+    }
+
+    /// <summary>Hands a character's permits to their new body and mind when they respawn or rejoin.</summary>
+    private void OnPlayerSpawnComplete(PlayerSpawnCompleteEvent args)
+    {
+        if (!_mind.TryGetMind(args.Mob, out var mindId, out _))
+            return;
+
+        var query = AllEntityQuery<ContrabandPermitItemComponent>();
+        while (query.MoveNext(out var uid, out var permit))
+        {
+            // Needs a recorded account: a name alone isn't proof enough mid-round.
+            if (permit.PermitOwnerAccount == null || !IsIssuedTo(permit, args.Player.UserId, args.Profile.Name))
+                continue;
+
+            permit.PermitOwner = args.Mob;
+            permit.PermitOwnerMind = mindId;
+            Dirty(uid, permit);
+        }
     }
 
     private void OnPermitGranted(Entity<ContrabandPermittableComponent> ent, ref ContrabandPermitGrantedEvent args)
@@ -92,6 +115,10 @@ public sealed partial class ContrabandPermitSystem : SharedContrabandPermitSyste
         var permitRevoker = args.PermitRevoker;
         var permitReason = args.Reason;
 
+        // The holder's body may be gone, so use the name on the permit
+        TryComp<ContrabandPermitItemComponent>(permitItem, out var permitItemComp);
+        var permitOwnerName = permitItemComp?.PermitOwnerName ?? string.Empty;
+
         var message = $"{ToPrettyString(permitRevoker):player} revoked contraband permit from {ToPrettyString(permitOwner)} with reason {permitReason} " +
             $"for the item {ToPrettyString(permitItem)}";
 
@@ -107,12 +134,12 @@ public sealed partial class ContrabandPermitSystem : SharedContrabandPermitSyste
             var consoleMessage = Loc.GetString("contraband-permit-console-radio-message-permit-revoked",
                 ("item", permitItem),
                 ("user", permitRevoker),
-                ("owner", permitOwner),
+                ("owner", permitOwnerName),
                 ("reason", permitReason));
             SendConsoleRadioMessage(args.Console.Value, consoleMessage);
         }
 
-        if (!TryComp<ContrabandPermitItemComponent>(permitItem, out var permitItemComp) || permitItemComp.PermitRecordKey == null)
+        if (permitItemComp?.PermitRecordKey == null)
             return;
 
         // Goodbye
@@ -167,26 +194,54 @@ public sealed partial class ContrabandPermitSystem : SharedContrabandPermitSyste
         UpdatePermitConsoles();
     }
 
+    /// <summary>
+    /// Claims the permits aboard a grid for whoever has just taken it, and seizes every other one
+    /// with its item. Permits follow the person, never the ship: a permit re-stamps only when it was
+    /// issued to the character <paramref name="user"/> is playing, recognised by name and, where the
+    /// permit recorded one, by account as well. Called on every drydock retrieve and on an import,
+    /// the two places a ship arrives in someone's hands, so a transfer, a sale or a shared ship file
+    /// can never hand a permit on.
+    ///
+    /// <para>The owner uid and mind are session-local and never saved, so every permit reaching
+    /// here from a document names its holder only by <see cref="ContrabandPermitItemComponent.PermitOwnerName"/>
+    /// and, for one issued since it existed, <see cref="ContrabandPermitItemComponent.PermitOwnerAccount"/>.
+    /// </summary>
     public void InitializePermitItemsOnGrid(EntityUid gridUid, EntityUid user)
     {
         if (!_gridQuery.HasComp(gridUid))
             return;
 
-        _newPermitItems.Clear();
-
-        var gridTransform = _transformQuery.GetComponent(gridUid);
-        var worldAABB = _lookup.GetWorldAABB(gridUid, gridTransform);
-        _lookup.GetEntitiesIntersecting(gridTransform.MapID, worldAABB, _newPermitItems);
-
-        foreach ((var ent, var comp) in _newPermitItems)
+        EntityUid? holderMind = null;
+        NetUserId? account = null;
+        string? characterName = null;
+        if (_mind.TryGetMind(user, out var mindId, out var mindComp))
         {
-            if (ent == gridUid)
+            holderMind = mindId;
+            account = mindComp.OriginalOwnerUserId ?? mindComp.UserId;
+            characterName = mindComp.CharacterName;
+        }
+
+        var seized = new List<EntityUid>();
+        var query = AllEntityQuery<ContrabandPermitItemComponent, TransformComponent>();
+        while (query.MoveNext(out var ent, out var comp, out var xform))
+        {
+            if (ent == gridUid || xform.GridUid != gridUid)
                 continue;
 
-            if (!_transformQuery.TryComp(ent, out var entXForm) || entXForm.GridUid != gridUid)
+            if (holderMind == null || !IsIssuedTo(comp, account, characterName))
+            {
+                seized.Add(ent);
                 continue;
+            }
 
             InitializePermitItem((ent, comp), user);
+        }
+
+        foreach (var uid in seized)
+        {
+            _adminLog.Add(LogType.EntityDelete, LogImpact.Medium,
+                $"Seized {ToPrettyString(uid)} from {ToPrettyString(gridUid)}: its contraband permit was not issued to {ToPrettyString(user):player}, who took the ship.");
+            Del(uid);
         }
     }
 
@@ -212,10 +267,25 @@ public sealed partial class ContrabandPermitSystem : SharedContrabandPermitSyste
 
             // Re-stamp so a transferred ship only alerts once, not on every future load
             comp.PermitOwnerName = mindComp.CharacterName ?? comp.PermitOwnerName;
+
+            comp.PermitOwnerAccount = mindComp.OriginalOwnerUserId ?? mindComp.UserId ?? comp.PermitOwnerAccount;
         }
 
         Dirty(permitItem);
         AddPermitRecordToSectorService(user, permitItem);
+    }
+
+    /// <summary>
+    /// Whether a permit was issued to the character named <paramref name="characterName"/> on
+    /// <paramref name="account"/>. The name always has to match; the account has to match whenever
+    /// the permit recorded one, and a permit issued before the account was saved goes by name alone.
+    /// </summary>
+    private static bool IsIssuedTo(ContrabandPermitItemComponent permit, NetUserId? account, string? characterName)
+    {
+        if (permit.PermitOwnerAccount is { } owner && owner != account)
+            return false;
+
+        return !string.IsNullOrEmpty(characterName) && permit.PermitOwnerName == characterName;
     }
 
     public void ClearPermitItemsOnGrid(EntityUid gridUid, EntityUid user)
@@ -249,10 +319,36 @@ public sealed partial class ContrabandPermitSystem : SharedContrabandPermitSyste
         }
     }
 
+    /// <summary>
+    /// Whether a permitted item may delete with a ship. The permit must belong to whoever the ship is being saved for.
+    /// It first checks for the given holder's mind. If a mind isn't given, it'll check the owner account's Guid against the mind of the permit owner's mind.
+    ///
+    /// A permit whose owner cannot be resolved to a mind is deleted. That is every permit
+    /// on a hull loaded from a file and not yet initalized by <see cref="InitializePermitItemsOnGrid"/>,
+    /// since the owner fields are session-local and never serialized.
+    /// </summary>
+    public bool PermitTravelsWith(Entity<ContrabandPermitItemComponent> item, EntityUid? holderMind, Guid ownerAccount)
+    {
+        if (!TryComp<ContrabandPermittableComponent>(item, out var permittable) || !permittable.Permittable)
+            return false;
+
+        var permitMind = item.Comp.PermitOwnerMind;
+        if (permitMind == null && item.Comp.PermitOwner is { } owner && _mind.TryGetMind(owner, out var ownerMind, out _))
+            permitMind = ownerMind;
+
+        if (permitMind is not { } mindId)
+            return false;
+
+        if (holderMind != null)
+            return mindId == holderMind;
+
+        return TryComp<MindComponent>(mindId, out var mind)
+            && (mind.OriginalOwnerUserId ?? mind.UserId)?.UserId == ownerAccount;
+    }
+
     public bool IsInvalidPermit(Entity<ContrabandPermitItemComponent> permitItem, EntityUid user)
     {
         var comp = permitItem.Comp;
-        comp.PermitOwner = user;
 
         if (comp.PermitOwnerMind != null && _mind.TryGetMind(user, out var userMindId, out _))
         {
@@ -325,21 +421,13 @@ public sealed partial class ContrabandPermitSystem : SharedContrabandPermitSyste
             // Grab character appearance to send it to the client
             var ownerEnt = GetEntity(owner);
 
-            ICommonSession? playerSession = null;
-            if (TryComp<ActorComponent>(ownerEnt, out var actor))
-                playerSession = actor.PlayerSession;
-            else if (TryComp<HumanoidViewerEntityComponent>(ownerEnt, out var humanoidViewerEnt))
-                playerSession = humanoidViewerEnt.Session;
+            HumanoidCharacterProfile? profile = null;
+            if (TryComp<HumanoidViewerEntityComponent>(ownerEnt, out var humanoidViewerEnt))
+                profile = humanoidViewerEnt.Profile;
+            else if (TryComp<ActorComponent>(ownerEnt, out var actor))
+                profile = _pref.GetPreferencesOrNull(actor.PlayerSession.UserId)?.SelectedCharacter as HumanoidCharacterProfile;
 
-            if (playerSession == null)
-                continue;
-
-            var preferences = _pref.GetPreferences(playerSession.UserId);
-
-            if (preferences == null)
-                continue;
-
-            if (preferences.SelectedCharacter is not HumanoidCharacterProfile profile)
+            if (profile == null)
                 continue;
 
             var appearance = (HumanoidCharacterAppearance) profile.CharacterAppearance;

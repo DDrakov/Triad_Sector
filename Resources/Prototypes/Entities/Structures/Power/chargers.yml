@@ -167,6 +167,10 @@
           - HitscanBatteryAmmoProvider
           - ProjectileBatteryAmmoProvider
           - Stunbaton
+        blacklist:
+          tags:
+          - PowerCage
+          - RechargerBlacklist
 
 - type: entity
   parent: BaseItemRecharger
@@ -192,11 +196,19 @@
           tags:
           - PowerCell
           - PowerCellSmall
+        blacklist:
+          tags:
+          - PowerCage
+          - RechargerBlacklist
 
 - type: entity
   parent: BaseItemRecharger
   id: WallWeaponCapacitorRecharger
-  name: wall recharger
+  #Triad Start: Updated the name and description of the wall recharger and hid it from the spawn menu so it's not used over the new one
+  categories: [HideSpawnMenu]
+  name: old wall recharger
+  description: An outdated and broken wallmounted recharger. It can still be scrapped for parts.
+  #Triad End
   components:
   - type: Sprite
     sprite: Structures/Power/wall_recharger.rsi
@@ -207,17 +219,25 @@
       state: "light-off"
       shader: "unshaded"
   - type: WallMount
+  # Triad Start: Removes the recharging capability of the wall recharger and makes it deconstructible into the parts for a new one.
   - type: Charger
-    chargeRate: 62.5 # Frontier: 25 Mono
-  - type: ItemSlots
-    slots:
-      charger_slot:
-        ejectOnInteract: true
-        whitelist:
-          components:
-          - HitscanBatteryAmmoProvider
-          - ProjectileBatteryAmmoProvider
-          - Stunbaton
+    chargeRate: 0
+#  - type: ItemSlots
+#    slots:
+#      charger_slot:
+#        ejectOnInteract: true
+#        whitelist:
+#          components:
+#          - HitscanBatteryAmmoProvider
+#          - ProjectileBatteryAmmoProvider
+#          - Stunbaton
+#        blacklist:
+#          tags:
+#          - PowerCage
+  - type: Construction
+    graph: wallrecharger
+    node: finish
+  # Triad End
 
 - type: entity
   parent: BaseRecharger

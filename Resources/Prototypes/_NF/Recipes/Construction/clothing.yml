@@ -19,3 +19,14 @@
   description: A roll of treated canvas used for wrapping feet or paws.
   icon: { sprite: _NF/Clothing/Shoes/Misc/clothwrap.rsi, state: icon }
   objectType: Item
+  
+- type: construction
+  name: black cloth footwraps
+  id: CraftShoesClothwrapBlack
+  graph: CraftShoesClothwrapBlack
+  startNode: start
+  targetNode: CraftShoesClothwrapBlack
+  category: construction-category-clothing
+  description: A roll of treated canvas used for wrapping feet or paws, dyed black.
+  icon: { sprite: _Mono/Clothing/Shoes/Misc/clothwrapblack.rsi, state: icon }
+  objectType: Item

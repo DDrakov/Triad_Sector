@@ -48,6 +48,12 @@
 - type: Tag
   id: ShortMagazine12_gaugeBuckshot
 
+- type: Tag
+  id: PlasmaCartridgeHYPR
+
+- type: Tag
+  id: PlasmaCartridgeBDSS
+
 # Ammo Boxes
 
 - type: Tag
@@ -95,6 +101,9 @@
   id: IgnoreThrusterDamage
 
 - type: Tag
+  id: RechargerBlacklist
+
+- type: Tag
   id: Grille
 
 # Emotes
@@ -104,3 +113,17 @@
 # Safety deposit
 - type: Tag
   id: SafetyDepositBox
+
+# Goliath Mask parts
+- type: Tag
+  id: GoliathCloak
+
+- type: Tag
+  id: XenoChitin
+
+- type: Tag
+  id: IntercomParts
+
+# Wallmount recharger crafting tag
+- type: Tag
+  id: RechargerElectronics

@@ -1,6 +1,7 @@
 - type: roleLoadout
   id: JobMdMedic
   groups:
+  - ContractorArmband
   - ContractorHead
   - ContractorNeck
   - MdMedicJumpsuit

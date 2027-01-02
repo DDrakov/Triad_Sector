@@ -1,4 +1,5 @@
 using Content.Server.Popups;
+using Content.Shared.Lock; // Triad
 using Content.Shared.Examine;
 using Content.Shared.Interaction;
 using Content.Shared.Verbs;
@@ -24,6 +25,11 @@ public sealed partial class ToggleableSignatureSystem : EntitySystem
     {
         if (!args.CanAccess || !args.CanInteract)
             return;
+
+        // Triad - Require cyborgs to be unlocked.
+        if (args.User != args.Target && TryComp<LockComponent>(ent, out var lockComp) && lockComp.Locked == true)
+            return;
+        // End Triad
 
         var verb = new Verb
         {

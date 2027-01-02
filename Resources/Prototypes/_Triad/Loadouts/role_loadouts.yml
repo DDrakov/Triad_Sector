@@ -2,6 +2,7 @@
 - type: roleLoadout
   id: JobStationRepresentative # Overseer
   groups:
+  - ContractorArmband
   - StationRepHead
   - StationRepNeck
   - StationRepJumpsuit
@@ -26,6 +27,7 @@
 - type: roleLoadout
   id: JobCCServiceWorker
   groups:
+  - ContractorArmband
   - ServiceWorkerHead
   - ContractorNeck
   - ServiceWorkerJumpsuit
@@ -57,6 +59,7 @@
 - type: roleLoadout
   id: JobPlantManager
   groups:
+  - ContractorArmband
   - ChiefEngineerHead
   - DoINeck
   - PlantManagerJumpsuit
@@ -86,6 +89,7 @@
 - type: roleLoadout
   id: JobPlantTechnician
   groups:
+  - ContractorArmband
   - PlantTechnicianHead
   - PlantTechnicianNeck
   - PlantTechnicianJumpsuit
@@ -116,6 +120,7 @@
 - type: roleLoadout
   id: JobTfaHighCommandRep
   groups:
+  - ContractorArmband
   - HighCommandRepHead
   - HighCommandJumpsuit
   - HighCommandRepGloves
@@ -133,6 +138,7 @@
 - type: roleLoadout
   id: JobTfaHighCommandIntern
   groups:
+  - ContractorArmband
   - HighCommandHead
   - HighCommandJumpsuit
   - HighCommandGloves

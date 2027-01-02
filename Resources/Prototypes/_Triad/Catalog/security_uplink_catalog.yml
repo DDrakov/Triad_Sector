@@ -1,16 +1,13 @@
-# FMC->TCC. TCC cost 5x - Triad
-
 - type: listing
-  id: UplinkSecurityEg4
-  name:  uplink-security-eg4-name
-  description: uplink-security-eg4-desc
-  productEntity: WeaponEnergyRevolver
+  id: UplinkSecurityPeashooter
+  name:  uplink-security-peashooter-name
+  description: uplink-security-peashooter-desc
+  productEntity: WeaponPlasmaPSHTR
   cost:
     TriadCommerceCredit: 35
-  categories:
-  - UplinkSecurityWeapons
+  categories: &weapons [ UplinkSecurityWeapons ]
   conditions:
-  - !type:StoreWhitelistCondition
+  - &securityUplink !type:StoreWhitelistCondition
     whitelist:
       tags:
       - SecurityUplink
@@ -22,13 +19,9 @@
   productEntity: EnergySwordNfsd
   cost:
     TriadCommerceCredit: 40
-  categories:
-  - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecuritySurgeryDuffel
@@ -38,18 +31,14 @@
   icon: { sprite: Objects/Specific/Medical/Surgery/scalpel.rsi, state: laser }
   cost:
     TriadCommerceCredit: 20
-  categories:
-    - UplinkSecurityUtility
+  categories: &utility [ UplinkSecurityUtility ]
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
-    - !type:BuyerJobCondition
-      whitelist:
-       - TdfMedic
-       - TdfLieutenant
-       - TdfChiefEnforcer
+  - *securityUplink
+  - !type:BuyerJobCondition
+    whitelist:
+     - TdfMedic
+     - TdfLieutenant
+     - TdfChiefEnforcer
 
 - type: listing
   id: UplinkSecurityPortableRecharger
@@ -58,13 +47,9 @@
   productEntity: PortableRecharger
   cost:
     TriadCommerceCredit: 35
-  categories:
-  - UplinkSecurityUtility
+  categories: *utility
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityCash75000
@@ -74,13 +59,9 @@
   icon: { sprite: _NF/Objects/Economy/cash.rsi, state: cash_100000 }
   cost:
     TriadCommerceCredit: 50
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 # Bulk ammo boxes
 - type: listing
@@ -91,13 +72,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Boxes/12_gauge.rsi, state: lethal }
   cost:
     TriadCommerceCredit: 1
-  categories:
-  - UplinkSecurityAmmo
+  categories: &ammo [ UplinkSecurityAmmo ]
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityShotBeanbag
@@ -107,13 +84,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Boxes/12_gauge.rsi, state: beanbag }
   cost:
     TriadCommerceCredit: 1
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityShotSlug
@@ -123,13 +96,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Boxes/12_gauge.rsi, state: slug }
   cost:
     TriadCommerceCredit: 1
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityBox46x30mm
@@ -138,13 +107,9 @@
   productEntity: AmmoBox46x30mmBigFMJ
   cost:
     TriadCommerceCredit: 2
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityBox68x52mm
@@ -153,13 +118,9 @@
   productEntity: AmmoBox68x52mmCaselessBig
   cost:
     TriadCommerceCredit: 2
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityBox8x65mmFMJ
@@ -168,13 +129,9 @@
   productEntity: AmmoBox8x65mmSKR
   cost:
     TriadCommerceCredit: 2
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 # Magazine boxes
 - type: listing
@@ -185,13 +142,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Magazine/45_ACP/45_ACP_pistol_mag.rsi, state: base }
   cost:
     TriadCommerceCredit: 2
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurity45ACPPistolMagazineRubber
@@ -201,13 +154,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Magazine/45_ACP/45_ACP_pistol_mag.rsi, state: rubber }
   cost:
     TriadCommerceCredit: 2
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurity45ACPSMGMagazine
@@ -217,13 +166,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Magazine/45_ACP/45_ACP_smg_mag.rsi, state: base }
   cost:
     TriadCommerceCredit: 5
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurity45ACPSMGMagazineRubber
@@ -233,13 +178,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Magazine/45_ACP/45_ACP_smg_mag.rsi, state: rubber }
   cost:
     TriadCommerceCredit: 5
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityMagazine68x52mm
@@ -249,13 +190,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Magazine/6.35x40mm_caseless/6.35x40mm_caseless_rifle_mag.rsi, state: red }
   cost:
     TriadCommerceCredit: 5
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurity68x52MagazineRubber
@@ -265,13 +202,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Magazine/6.35x40mm_caseless/6.35x40mm_caseless_rifle_mag.rsi, state: base }
   cost:
     TriadCommerceCredit: 5
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityMagazine8x65mmFMJ
@@ -281,13 +214,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Magazine/8x65mm/8x65mm.rsi, state: base }
   cost:
     TriadCommerceCredit: 5
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityMagazine185x76mmEMP
@@ -296,14 +225,10 @@
   productEntity: BoxMagazine185x76mmEMP
   icon: { sprite: _Triad/Objects/Weapons/Guns/Ammunition/Magazines/18.5x76mm/18.5x76mm_magazine.rsi, state: emp }
   cost:
-    TriadCommerceCredit: 25 #evil emp rounds
-  categories:
-  - UplinkSecurityAmmo
+    TriadCommerceCredit: 25 # evil emp rounds
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityAmmoBundle185x76mm
@@ -312,30 +237,22 @@
   productEntity: ClothingBackpackDuffelTdf185x76mmBundle
   icon: { sprite: _Triad/Objects/Weapons/Guns/Ammunition/Boxes/light_grenade_box.rsi, state: base }
   cost:
-    TriadCommerceCredit: 35 #Many boolet for enforcer friends :D
-  categories:
-  - UplinkSecurityAmmo
+    TriadCommerceCredit: 35 # Many boolet for enforcer friends :D
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityAmmoBundle23x75mmBeanbag
-  name:  uplink-security-23x75mmbeanbag-box-name-name
-  description: uplink-security-23x75mmbeanbag-box-name-desc
+  name:  uplink-security-23x75mmbeanbag-box-name
+  description: uplink-security-23x75mmbeanbag-box-desc
   productEntity: AmmoBox23x75mmBeanbag
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Boxes/4_gauge.rsi, state: beanbag }
   cost:
     TriadCommerceCredit: 10
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityTrackingDartsAmmo
@@ -345,13 +262,9 @@
   icon: { sprite: _NF/Objects/Weapons/Guns/Projectiles/tracking_dart.rsi, state: icon }
   cost:
     TriadCommerceCredit: 5
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityEmpGrenadeAmmo
@@ -361,13 +274,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Explosives/explosives.rsi, state: emp }
   cost:
     TriadCommerceCredit: 5
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing # Smaller radius than frag, but a more powerful explosion.
   id: UplinkSecurityThermobaricGrenadeAmmo
@@ -377,13 +286,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Explosives/explosives.rsi, state: blast }
   cost:
     TriadCommerceCredit: 15
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityFragGrenadeAmmo
@@ -393,29 +298,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/Ammunition/Explosives/explosives.rsi, state: frag }
   cost:
     TriadCommerceCredit: 20
-  categories:
-  - UplinkSecurityAmmo
+  categories: *ammo
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
-
-#- type: listing Move to SD uplink when that is added
-#  id: UplinkSecurityNavyOfficerSword
-#  name:  uplink-security-navyofficersword-name
-#  description: uplink-security-navyofficersword-desc
-#  productEntity: ClothingBeltSheathFilledNavy
-#  icon: { sprite: _Mono/Objects/Weapons/Melee/ccsabre.rsi, state: icon }
-#  cost:
-#    TriadCommerceCredit: 10
-#  categories:
-#    - UplinkSecurityWeapons
-#  conditions:
-#    - !type:StoreWhitelistCondition
-#      whitelist:
-#        tags:
-#          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityTier0Voucher
@@ -427,13 +312,9 @@
     state: tier_0 }
   cost:
     TriadCommerceCredit: 15
-  categories:
-  - UplinkSecurityVouchers
+  categories: &vouchers [ UplinkSecurityVouchers ]
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityTierVoucher
@@ -445,13 +326,9 @@
     state: tier_1 }
   cost:
     TriadCommerceCredit: 25
-  categories:
-  - UplinkSecurityVouchers
+  categories: *vouchers
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityTier2Voucher
@@ -463,13 +340,9 @@
     state: tier_2 }
   cost:
     TriadCommerceCredit: 40
-  categories:
-  - UplinkSecurityVouchers
+  categories: *vouchers
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 # Misc
 - type: listing
@@ -479,13 +352,9 @@
   productEntity: RDServerTDFFlatpack
   cost:
     TriadCommerceCredit: 75
-  categories:
-  - UplinkSecurityUtility
+  categories: *utility
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityFactionLathe
@@ -494,28 +363,9 @@
   productEntity: FactionLatheFlatpack
   cost:
     TriadCommerceCredit: 50
-  categories:
-  - UplinkSecurityUtility
+  categories: *utility
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
-
-# - type: listing
-#   id: UplinkSecurityAuroraExosuit
-#   name:  uplink-exosuit-aurora-name
-#   description: uplink-exosuit-aurora-desc
-#   productEntity: ClothingOuterExosuitAurora
-#   cost:
-#     TriadCommerceCredit: 125
-#   categories:
-#   - UplinkSecurityHardsuits
-#   conditions:
-#   - !type:StoreWhitelistCondition
-#     whitelist:
-#       tags:
-#       - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkClothingOuterHardsuitTdf
@@ -525,13 +375,9 @@
   icon: { sprite: _Triad/Clothing/OuterClothing/Hardsuits/tdf-ta21.rsi, state: icon }
   cost:
     TriadCommerceCredit: 15
-  categories:
-    - UplinkSecurityHardsuits
+  categories: &hardsuits [ UplinkSecurityHardsuits ]
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkClothingOuterHardsuitTdfMedic
@@ -541,13 +387,9 @@
   icon: { sprite: _Triad/Clothing/OuterClothing/Hardsuits/tdf-ta21m.rsi, state: icon }
   cost:
     TriadCommerceCredit: 15
-  categories:
-    - UplinkSecurityHardsuits
+  categories: *hardsuits
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkClothingOuterHardsuitTA29
@@ -557,13 +399,9 @@
   icon: { sprite: _Triad/Clothing/OuterClothing/Hardsuits/tdf-ta29.rsi, state: icon }
   cost:
     TriadCommerceCredit: 80
-  categories:
-    - UplinkSecurityHardsuits
+  categories: *hardsuits
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityEmitter
@@ -572,14 +410,10 @@
   productEntity: WeaponEmpEmitter
   icon: { sprite: _NF/Objects/Weapons/Guns/Projectiles/emp.rsi, state: icon }
   cost:
-    TriadCommerceCredit: 40 #Mono Emmiter price: From 1 to 3
-  categories:
-    - UplinkSecurityWeapons
+    TriadCommerceCredit: 40
+  categories: *weapons
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityLaserCarbine
@@ -589,13 +423,9 @@
   icon: { sprite: Objects/Weapons/Guns/Battery/laser_gun.rsi, state: icon }
   cost:
     TriadCommerceCredit: 2 # GARBAGE!!!
-  categories:
-    - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityDisablerSMG
@@ -605,13 +435,9 @@
   icon: { sprite: Objects/Weapons/Guns/Battery/disabler_smg.rsi, state: base }
   cost:
     TriadCommerceCredit: 25 # STUNMETA!!!
-  categories:
-    - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityHolo
@@ -621,13 +447,9 @@
   icon: { sprite: _NF/Objects/Devices/Holoprojectors/nfsd.rsi, state: icon }
   cost:
     TriadCommerceCredit: 1
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkForcefieldTDF
@@ -637,29 +459,21 @@
   icon: { sprite: _NF/Objects/Devices/Holoprojectors/nfsd.rsi, state: icon }
   cost:
     TriadCommerceCredit: 55
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityMagboots
   name:  uplink-security-magboots-name
   description: uplink-security-magboots-desc
-  productEntity: ClothingShoesBootsMagSecurityFilled # Mono
+  productEntity: ClothingShoesBootsMagSecurityFilled
   icon: { sprite: _NF/Clothing/Shoes/Boots/magboots-security.rsi, state: icon }
   cost:
     TriadCommerceCredit: 2
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkNfsdTechfab
@@ -669,13 +483,9 @@
   icon: { sprite: _NF/Objects/Misc/module.rsi, state: nfsd }
   cost:
     TriadCommerceCredit: 25
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityMedicalAssembler
@@ -684,17 +494,13 @@
   productEntity: MedicalAssemblerFlatpack
   cost:
     TriadCommerceCredit: 8
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
-    - !type:BuyerJobCondition
-      whitelist:
-       - TdfChiefEnforcer
-       - TdfMedic
+  - *securityUplink
+  - &isChiefOrMedic !type:BuyerJobCondition
+    whitelist:
+     - TdfChiefEnforcer
+     - TdfMedic
 
 - type: listing
   id: UplinkSecurityCompactDefibrillator
@@ -703,17 +509,10 @@
   productEntity: DefibrillatorCompact
   cost:
     TriadCommerceCredit: 15
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
-    - !type:BuyerJobCondition
-      whitelist:
-       - TdfChiefEnforcer
-       - TdfMedic
+  - *securityUplink
+  - *isChiefOrMedic
 
 - type: listing
   id: UplinkSecuritySyringeCaseFilled
@@ -722,45 +521,9 @@
   productEntity: SyringeCaseAltFilled
   cost:
     TriadCommerceCredit: 25
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
-
-#- type: listing
-#  id: UplinkSecurityCombatPen
-#  name:  uplink-security-combat-pen-name
-#  description: uplink-security-combat-pen-desc
-#  productEntity: CombatMedipen
-#  icon: { sprite: Objects/Specific/Medical/medipen.rsi, state: morphen }
-#  cost:
-#    TriadCommerceCredit: 12
-#  categories:
-#    - UplinkSecurityUtility
-#  conditions:
-#    - !type:StoreWhitelistCondition
-#      whitelist:
-#        tags:
-#          - SecurityUplink
-
-#- type: listing TODO
-#  id: UplinkSecurityCyborgModule
-#  name:  uplink-security-cyborg-module-name
-#  description: uplink-security-cyborg-module-desc
-#  productEntity: BorgModuleSecurity
-#  icon: { sprite: Interface/Actions/actions_borg.rsi, state: syndicate-weapon-module }
-#  cost:
-#    TriadCommerceCredit: 50
-#  categories:
-#    - UplinkSecurityUtility
-#  conditions:
-#    - !type:StoreWhitelistCondition
-#      whitelist:
-#        tags:
-#          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityMechPulseRifle
@@ -770,29 +533,9 @@
   icon: { sprite: Objects/Specific/Mech/mecha_equipment.rsi, state: mecha_pulse }
   cost:
     TriadCommerceCredit: 100
-  categories:
-    - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
-
-#- type: listing
-#  id: UplinkSecurityThrusterKit
-#  name:  uplink-security-thrusterkit-name
-#  description: uplink-security-thrusterkit-desc
-#  productEntity: BoxT3SuperCapacitor
-#  icon: { sprite: Objects/Storage/boxes.rsi, state: box}
-#  cost:
-#    TriadCommerceCredit: 20
-#  categories:
-#    - UplinkSecurityBundles
-#  conditions:
-#    - !type:StoreWhitelistCondition
-#      whitelist:
-#        tags:
-#          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityHypo
@@ -802,17 +545,10 @@
   icon: { sprite: _NF/Objects/Specific/Medical/hypobrigmedic.rsi, state: hypo }
   cost:
     TriadCommerceCredit: 5
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
-    - !type:BuyerJobCondition
-      whitelist:
-       - TdfChiefEnforcer
-       - TdfMedic
+  - *securityUplink
+  - *isChiefOrMedic
 
 - type: listing
   id: UplinkSecurityAmbuzol
@@ -822,34 +558,26 @@
   icon: { sprite: Objects/Specific/Chemistry/syringe.rsi, state: syringe_base0 }
   cost:
     TriadCommerceCredit: 5
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityMedkit
   name:  uplink-security-medkit-name
   description: uplink-security-medkit-desc
   productEntity: MedkitCombatFilled
-  icon: { sprite: _NF/Objects/Specific/Medical/firstaidkits.rsi, state: blackkit } # Frontier: _NF prefix
+  icon: { sprite: _NF/Objects/Specific/Medical/firstaidkits.rsi, state: blackkit }
   cost:
     TriadCommerceCredit: 20
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
-    - !type:BuyerJobCondition
-      whitelist:
-       - TdfChiefEnforcer
-       - TdfMedic
-       - TdfLieutenant
+  - *securityUplink
+  - !type:BuyerJobCondition
+    whitelist:
+     - TdfChiefEnforcer
+     - TdfMedic
+     - TdfLieutenant
 
 - type: listing
   id: UplinkSecurityTruncheon
@@ -859,30 +587,9 @@
   icon: { sprite: Objects/Weapons/Melee/truncheon.rsi, state: icon }
   cost:
     TriadCommerceCredit: 5
-  categories:
-    - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
-
-# Mono
-#- type: listing
-#  id: UplinkSecurityCaptainSword
-#  name:  uplink-security-captainsword-name
-#  description: uplink-security-captainsword-desc
-#  productEntity: ClothingBeltSheathFilled
-#  icon: { sprite: Objects/Weapons/Melee/captain_sabre.rsi, state: icon }
-#  cost:
-#    TriadCommerceCredit: 10 #From 10 to 2
-#  categories:
-#    - UplinkSecurityWeapons
-#  conditions:
-#    - !type:StoreWhitelistCondition
-#      whitelist:
-#        tags:
-#          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityHammer
@@ -892,13 +599,9 @@
   icon: { sprite: Nyanotrasen/Objects/Weapons/Melee/breaching_hammer.rsi, state: icon }
   cost:
     TriadCommerceCredit: 15
-  categories:
-    - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityTeleShield
@@ -908,13 +611,9 @@
   icon: { sprite: Objects/Weapons/Melee/teleriot_shield.rsi, state: teleriot-on }
   cost:
     TriadCommerceCredit: 10
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityEnergyShield
@@ -924,29 +623,21 @@
   icon: { sprite: _NF/Objects/Weapons/Melee/e_shield.rsi, state: eshield-on }
   cost:
     TriadCommerceCredit: 40
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityCash7500
   name: uplink-security-cash7500-name
   description: uplink-security-cash7500-desc
-  productEntity: SpaceCash7500 # Mono: Changed the exchange rate from 1000 to 5000 to 7500
+  productEntity: SpaceCash7500
   icon: { sprite: Objects/Economy/cash.rsi, state: cash_1000000 }
   cost:
     TriadCommerceCredit: 5
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecuritySmokeGrenadeBox
@@ -956,13 +647,9 @@
   icon: { sprite: Objects/Weapons/Grenades/smoke.rsi, state: icon}
   cost:
     TriadCommerceCredit: 5
-  categories:
-    - UplinkSecurityExplosives # Moved to Explosives - Mono
+  categories: &explosives [ UplinkSecurityExplosives ]
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityTeargasGrenadeBox
@@ -972,13 +659,9 @@
   icon: { sprite: Objects/Weapons/Grenades/tear_gas.rsi, state: icon}
   cost:
     TriadCommerceCredit: 10
-  categories:
-    - UplinkSecurityExplosives # Moved to Explosives - Mono
+  categories: *explosives
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityFlashbangGrenadeBox
@@ -988,13 +671,9 @@
   icon: { sprite: Objects/Weapons/Grenades/flashbang.rsi, state: icon}
   cost:
     TriadCommerceCredit: 5
-  categories:
-    - UplinkSecurityExplosives # Moved to Explosives - Mono
+  categories: *explosives
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityStingerGrenadeBox
@@ -1004,13 +683,9 @@
   icon: { sprite: Objects/Weapons/Grenades/stingergrenade.rsi, state: icon}
   cost:
     TriadCommerceCredit: 5
-  categories:
-    - UplinkSecurityExplosives # Moved to Explosives - Mono
+  categories: *explosives
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityEmpGrenadeBox
@@ -1020,13 +695,9 @@
   icon: { sprite: Objects/Weapons/Grenades/empgrenade.rsi, state: icon}
   cost:
     TriadCommerceCredit: 5
-  categories:
-    - UplinkSecurityExplosives
+  categories: *explosives
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityExplosiveGrenadeBox
@@ -1036,13 +707,9 @@
   icon: { sprite: Objects/Weapons/Grenades/grenade.rsi, state: icon}
   cost:
     TriadCommerceCredit: 15
-  categories:
-    - UplinkSecurityExplosives
+  categories: *explosives
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityIncendiaryGrenadeBox
@@ -1051,14 +718,10 @@
   productEntity: BoxIncendiaryGrenadesNfsd
   icon: { sprite: Objects/Weapons/Grenades/pyrogrenade.rsi, state: icon}
   cost:
-    TriadCommerceCredit: 10 # Mono 3->2
-  categories:
-    - UplinkSecurityExplosives
+    TriadCommerceCredit: 10
+  categories: *explosives
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityShrapnelGrenadeBox
@@ -1068,13 +731,9 @@
   icon: { sprite: Objects/Weapons/Grenades/shrapnelgrenade.rsi, state: icon}
   cost:
     TriadCommerceCredit: 10
-  categories:
-    - UplinkSecurityExplosives
+  categories: *explosives
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityBreachingChargesBox
@@ -1084,13 +743,9 @@
   icon: { sprite: _DV/Objects/Weapons/Bombs/breaching.rsi, state: icon}
   cost:
     TriadCommerceCredit: 15
-  categories:
-    - UplinkSecurityExplosives
+  categories: *explosives
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityHoverbikeNfsdFlatpack
@@ -1100,13 +755,9 @@
   icon: { sprite: _NF/Objects/Vehicles/hoverbike.rsi, state: vehicle }
   cost:
     TriadCommerceCredit: 15
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityToolBundle
@@ -1116,13 +767,9 @@
   icon: { sprite: _Triad/Clothing/Back/Duffels/tdf.rsi, state: icon }
   cost:
     TriadCommerceCredit: 15
-  categories:
-  - UplinkSecurityBundles
+  categories: &bundles [ UplinkSecurityBundles ]
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityPartBox
@@ -1132,13 +779,9 @@
   icon: { sprite: _Triad/Interface/Uplink/super_component_bundle.rsi, state: icon }
   cost:
     TriadCommerceCredit: 30
-  categories:
-  - UplinkSecurityBundles
+  categories: *bundles
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityMK58Bundle
@@ -1148,13 +791,9 @@
   icon: { sprite: Objects/Weapons/Guns/Pistols/mk58.rsi, state: icon }
   cost:
     TriadCommerceCredit: 2
-  categories:
-  - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityStunBundle
@@ -1164,13 +803,9 @@
   icon: { sprite: Objects/Weapons/Guns/Battery/disabler.rsi, state: base }
   cost:
     TriadCommerceCredit: 2
-  categories:
-  - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityVigilBundle
@@ -1180,13 +815,9 @@
   icon: { sprite: _Triad/Objects/Weapons/Guns/Rifles/vigil.rsi, state: icon }
   cost:
     TriadCommerceCredit: 10
-  categories:
-  - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityDrozdBundle
@@ -1196,13 +827,9 @@
   icon: { sprite: _Mono/Objects/Weapons/Guns/SMGs/drozd.rsi, state: icon }
   cost:
     TriadCommerceCredit: 10
-  categories:
-  - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityEnforcerBundle
@@ -1212,13 +839,9 @@
   icon: { sprite: Objects/Weapons/Guns/Shotguns/enforcer.rsi, state: icon }
   cost:
     TriadCommerceCredit: 15
-  categories:
-  - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecuritySquireBundle
@@ -1228,13 +851,9 @@
   icon: { sprite: _Triad/Objects/Weapons/Guns/SMGs/squire.rsi, state: icon }
   cost:
     TriadCommerceCredit: 10
-  categories:
-  - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityBearsLegBundle
@@ -1244,13 +863,9 @@
   icon: { sprite: _Triad/Objects/Weapons/Guns/Launchers/bears_leg.rsi, state: icon }
   cost:
     TriadCommerceCredit: 60
-  categories:
-  - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityBastionBundle
@@ -1260,13 +875,9 @@
   icon: { sprite: _Triad/Objects/Weapons/Guns/Shotgun/tdf_doublebarrel.rsi, state: icon }
   cost:
     TriadCommerceCredit: 100
-  categories:
-  - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityBishopBundle
@@ -1276,13 +887,9 @@
   icon: { sprite: _Triad/Objects/Weapons/Guns/Rifles/bishop.rsi, state: icon }
   cost:
     TriadCommerceCredit: 125
-  categories:
-  - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityRiotBundle # The gun, not... an actual riot.
@@ -1292,13 +899,9 @@
   icon: { sprite: _Triad/Objects/Weapons/Guns/LMGs/tdf_riot/riot-icon.rsi, state: icon }
   cost:
     TriadCommerceCredit: 150
-  categories:
-  - UplinkSecurityWeapons
+  categories: *weapons
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityBombadierBundle
@@ -1307,14 +910,10 @@
   productEntity: WeaponCaseTDFLongBombadier
   icon: { sprite: _Triad/Objects/Weapons/Guns/Shotgun/hzd_bombadier.rsi, state: icon }
   cost:
-    TriadCommerceCredit: 100 #Litol grenade launcher
-  categories:
-  - UplinkSecurityWeapons
+    TriadCommerceCredit: 100 # Litol grenade launcher
+  categories: *weapons
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecuritySpaceBladeSec
@@ -1324,13 +923,9 @@
   icon: { sprite: _NF/Objects/Fun/spaceblade.rsi, state: secblade }
   cost:
     TriadCommerceCredit: 5
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 - type: listing
   id: UplinkSecurityContrabandForensicsModule
@@ -1340,13 +935,9 @@
   icon: { sprite: _NF/Objects/Devices/cartridge.rsi, state: contraband_forensics }
   cost:
     TriadCommerceCredit: 20
-  categories:
-    - UplinkSecurityUtility
+  categories: *utility
   conditions:
-    - !type:StoreWhitelistCondition
-      whitelist:
-        tags:
-          - SecurityUplink
+  - *securityUplink
 
 # PTL, LT, CE exclusive
 - type: listing
@@ -1357,14 +948,10 @@
   icon: { sprite: Objects/Storage/boxes.rsi, state: box }
   cost:
     TriadCommerceCredit: 5
-  categories:
-  - UplinkSecurityUtility
+  categories: *utility
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
-  - !type:BuyerJobCondition
+  - *securityUplink
+  - &isChiefOrLtOrPTL !type:BuyerJobCondition
     whitelist:
     - TdfChiefEnforcer
     - TdfLieutenant
@@ -1378,15 +965,7 @@
   icon: { sprite: _Triad/Objects/Devices/encryption_keys.rsi, state: tdf_all_label }
   cost:
     TriadCommerceCredit: 5
-  categories:
-  - UplinkSecurityUtility
+  categories: *utility
   conditions:
-  - !type:StoreWhitelistCondition
-    whitelist:
-      tags:
-      - SecurityUplink
-  - !type:BuyerJobCondition
-    whitelist:
-    - TdfChiefEnforcer
-    - TdfLieutenant
-    - TdfPatrolTeamLeader
+  - *securityUplink
+  - *isChiefOrLtOrPTL

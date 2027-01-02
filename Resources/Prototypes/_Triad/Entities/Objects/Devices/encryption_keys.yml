@@ -29,9 +29,8 @@
   components:
   - type: EncryptionKey
     channels:
-    - Nfsd # TDF main channel
     - TDF1
-    defaultChannel: Nfsd
+    defaultChannel: TDF1
   - type: Sprite
     sprite: _NF/Objects/Devices/encryption_keys.rsi
     layers:
@@ -48,9 +47,8 @@
   components:
   - type: EncryptionKey
     channels:
-    - Nfsd # TDF main channel
     - TDF2
-    defaultChannel: Nfsd
+    defaultChannel: TDF2
   - type: Sprite
     sprite: _NF/Objects/Devices/encryption_keys.rsi
     layers:
@@ -67,9 +65,8 @@
   components:
   - type: EncryptionKey
     channels:
-    - Nfsd # TDF main channel
     - TDF3
-    defaultChannel: Nfsd
+    defaultChannel: TDF3
   - type: Sprite
     sprite: _NF/Objects/Devices/encryption_keys.rsi
     layers:

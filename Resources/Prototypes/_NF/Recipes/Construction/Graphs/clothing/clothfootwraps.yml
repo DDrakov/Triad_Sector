@@ -12,3 +12,18 @@
 
   - node: CraftShoesClothwrap
     entity: ClothingShoesClothwrap
+    
+- type: constructionGraph
+  id: CraftShoesClothwrapBlack
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: CraftShoesClothwrapBlack
+      steps:
+      - material: Cloth
+        amount: 1
+        doAfter: 4
+
+  - node: CraftShoesClothwrapBlack
+    entity: ClothingShoesClothwrapBlack

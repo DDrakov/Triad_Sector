@@ -8,3 +8,7 @@
     sprite: _Mono/Clothing/Shoes/Misc/clothwrapblack.rsi
   - type: Clothing
     sprite: _Mono/Clothing/Shoes/Misc/clothwrapblack.rsi
+  
+  - type: Construction
+    graph: CraftShoesClothwrapBlack
+    node: CraftShoesClothwrapBlack

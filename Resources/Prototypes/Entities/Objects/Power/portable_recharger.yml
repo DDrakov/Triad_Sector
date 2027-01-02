@@ -40,3 +40,7 @@
           components:
           - HitscanBatteryAmmoProvider
           - ProjectileBatteryAmmoProvider
+        blacklist:
+          tags:
+          - PowerCage
+          - RechargerBlacklist

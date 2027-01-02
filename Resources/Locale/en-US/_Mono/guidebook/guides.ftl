@@ -24,9 +24,6 @@ guide-entry-radios = Broadband & Shortband
 guide-entry-gridclaimer = Claiming Debris
 guide-entry-armorexplanation = Armor Mechanics
 
-# Rules
-guide-entry-monolith-rules = Monolith Rules
-
 # Creatures
 guide-entry-creatures = Creatures of the Sector
 guide-entry-cortical-borer = Cortical Borer

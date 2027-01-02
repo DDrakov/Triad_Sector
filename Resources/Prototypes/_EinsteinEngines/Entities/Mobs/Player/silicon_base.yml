@@ -67,7 +67,7 @@
     interactionExchangeCoefficient: 0.002 # Mono
 # GhostC10 - 11/06/2026 - Changing the heat dmg threshold to something not stupid
 #    heatDamageThreshold: 1800 # GoobStation: Roughly the melting point of mild steels
-    heatDamageThreshold: 380 # Triad: The wiring is what would die, not the steel
+    heatDamageThreshold: 420 # Triad: The wiring is what would die, not the steel. Should be enough the moodle no longer shows in a suit.
     coldDamageThreshold: 260
     currentTemperature: 310.15
     specificHeat: 42
@@ -90,7 +90,7 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      165: Dead
+      165: Dead # Triad: This might look like it gives IPCs 165 HP, it does not. Their HP is elsewhere.
   - type: Destructible
     thresholds:
     - trigger: !type:DamageTrigger
@@ -232,7 +232,7 @@
           None:
             visible: false
           Burning:
-            sprite: _Triad/Effects/greyscale_plasma_burns.rsi
+            sprite: _Triad/Effects/plasma_burns.rsi
             state: plasma-humanoid
             visible: true # Triad end - plasma burn
 

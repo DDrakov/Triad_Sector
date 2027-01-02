@@ -427,16 +427,17 @@
     - type: ItemTogglePointLight
     - type: Reflect
       reflectProb: 0.9 # Mono EDIT
-      damageOnReflectModifier: 0.2 # Mono edit
+      damageOnReflectModifier: 0.5 # Triad: Increases the damage taken from reflecting lasers
       reflects:
         - Energy
     - type: Blocking
+      # Start of Triad Change: Updates the passiveBlockModifer for the energy shield
       passiveBlockModifier:
         coefficients:
-          Blunt: 1.0
-          Slash: 0.9
-          Piercing: 0.85
-          Heat: 0.5 # WD EDIT
+          Shock: 1
+          Heat: 0.9
+          Caustic: 0.9
+      # Triad End
       activeBlockModifier:
         coefficients:
           Blunt: 1.2
@@ -455,9 +456,13 @@
     - type: Battery
       maxCharge: 60
       startingCharge: 60
+    # Triad Start: Increases the autoRechargeRate and adds an autoRechargePause on the energy shield
     - type: BatterySelfRecharger
       autoRecharge: true
-      autoRechargeRate: 5
+      autoRechargeRate: 6
+      autoRechargePause: true
+      autoRechargePauseTime: 7.5
+    # Triad End
     - type: RechargeableBlocking
       # WD EDIT END
 

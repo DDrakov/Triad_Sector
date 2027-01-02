@@ -1,7 +1,7 @@
 - type: roleLoadout
   id: JobTdfCadet
   groups:
-  - TdfNeck
+  - TdfArmband
   - TdfCadetJumpsuit
   - TdfGloves
   - TdfBackpack
@@ -29,8 +29,8 @@
 - type: roleLoadout
   id: JobTdfEnforcer
   groups:
+  - TdfArmband
   - TdfHead
-  - TdfNeck
   - TdfEnforcerJumpsuit
   - TdfGloves
   - TdfBackpack
@@ -58,6 +58,7 @@
 - type: roleLoadout
   id: JobTdfMedic
   groups:
+  - TdfArmband
   - TdfMedicHead
   - TdfMedicNeck
   - TdfMedicJumpsuit
@@ -87,8 +88,8 @@
 - type: roleLoadout
   id: JobTdfPatrolTeamLeader
   groups:
+  - TdfArmband
   - TdfHead
-  - TdfNeck
   - TdfPatrolTeamLeaderJumpsuit
   - TdfGloves
   - TdfBackpack
@@ -116,8 +117,8 @@
 - type: roleLoadout
   id: JobTdfLieutenant
   groups:
+  - TdfArmband
   - TdfLieutenantHead
-  - TdfNeck
   - TdfLieutenantJumpsuit
   - TdfGloves
   - TdfBackpack
@@ -145,6 +146,7 @@
 - type: roleLoadout
   id: JobTdfChiefEnforcer
   groups:
+  - TdfArmband
   - TdfChiefEnforcerHead
   - TdfChiefEnforcerNeck
   - TdfChiefEnforcerJumpsuit

@@ -91,6 +91,7 @@ public sealed partial class ClientHumanoidViewerSystem : EntitySystem
         {
             _humanoid.LoadProfile(viewerMob.Value, ev.Profile);
             _metaData.SetEntityName(viewerMob.Value, ev.Profile.Name);
+            EnsureComp<HumanoidViewerEntityComponent>(viewerMob.Value).Profile = ev.Profile;
         }
 
         if (viewerMob == null && _prototypes.TryIndex(ev.Profile.Species, out var speciesProto))
@@ -137,6 +138,7 @@ public sealed partial class ClientHumanoidViewerSystem : EntitySystem
 
             var viewerComp = EnsureComp<HumanoidViewerEntityComponent>(viewerMob.Value);
             viewerComp.Session = ev.Player;
+            viewerComp.Profile = ev.Profile;
             Dirty(viewerMob.Value, viewerComp);
         }
 

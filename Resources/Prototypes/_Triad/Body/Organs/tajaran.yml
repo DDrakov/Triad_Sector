@@ -1,18 +1,18 @@
 - type: entity
-  id: OrganTajaranEyes
   parent: OrganHumanEyes
+  id: OrganTajaranEyes
   suffix: Tajaran
-  description: "Eyes of a Tajaran. They have cat-like vision which allows them to see in low light conditions."
+  description: Eyes of a Tajaran. They have cat-like vision which allows them to see in low light conditions.
   components:
   - type: Organ
     onAdd:
     - type: NightVision # Cat eyes
       relayOverlay: false
+      action: ActionToggleNightVision
+      lightingColor: "#525252"
+      phosphorColor: "#a3a3a3" # Grey cat vision
       goggleEffect: true
       viewCircleRadius: 1080
       viewCircleCount: 1
-      action: ActionToggleNightVision
-      phosphorColor: "#a3a3a3" # Grey cat vision
-      lightingColor: "#525252"
       activateSound: null
       deactivateSound: null

@@ -1,0 +1,10 @@
+- type: construction
+  id: ClothingMaskGoliath
+  name: goliath mask
+  description: A chitinous mask that changes how the wearers voice sounds... but to what?
+  graph: GoliathMask
+  startNode: start
+  targetNode: ClothingMaskGoliath
+  category: construction-category-clothing
+  icon: { sprite: _Triad/Clothing/Mask/goliathmask.rsi, state: icon }
+  objectType: Item

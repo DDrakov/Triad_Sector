@@ -35,8 +35,9 @@ namespace Content.Shared.Preferences
          * 00D8-00F6  Latin-1 Supplement: Letters II
          * 00F8-00FF  Latin-1 Supplement: Letters III
          * 0100-017F  Latin Extended A: European Latin
+         * Triad: Added quotation mark (0022) to allowed characters
          */
-        private static readonly Regex RestrictedNameRegex = new("[^\\u0030-\\u0039,\\u0041-\\u005A,\\u0061-\\u007A,\\u00C0-\\u00D6,\\u00D8-\\u00F6,\\u00F8-\\u00FF,\\u0100-\\u017F, '.,-]");
+        private static readonly Regex RestrictedNameRegex = new("[^\\u0030-\\u0039,\\u0041-\\u005A,\\u0061-\\u007A,\\u00C0-\\u00D6,\\u00D8-\\u00F6,\\u00F8-\\u00FF,\\u0100-\\u017F,\\u0022 '.,-]");
         private static readonly Regex ICNameCaseRegex = new(@"^(?<word>\w)|\b(?<word>\w)(?=\w*$)");
 
         public const int MaxNameLength = 32;

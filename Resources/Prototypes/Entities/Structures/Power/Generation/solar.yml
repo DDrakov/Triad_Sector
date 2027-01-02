@@ -58,11 +58,20 @@
     repairTo: SolarPanel
     repairTime: 1
     repairCost: 2
-  # Triad
+  # Triad Start: Adds "IgnoreThrusterDamage" tag and makes solars appear on the mass scanner
   - type: Tag
     tags:
     - IgnoreThrusterDamage
+  - type: RadarBlip
+    visibleFromOtherGrids: true
+    gridConfig:
+      color: "#fcba03"
+      shape: Square
+      respectZoom: true
+      rotate: false
+      bounds: "-0.5,-0.5,0.5,0.5"
   # End Triad
+
 
 - type: entity
   id: SolarPanelPlasma
@@ -74,7 +83,7 @@
     supplyRampTolerance: 1000
     supplyRampRate: 1000
   - type: NFSolarPanel # Frontier: SolarPanel<NFSolarPanel (grid-based tracking)
-    maxSupply: 2000
+    maxSupply: 5000 # Triad 5000 < 2000
   - type: Sprite
     sprite: Structures/Power/Generation/solar_panel.rsi
     state: solar_panel_plasma
@@ -108,7 +117,7 @@
     supplyRampTolerance: 1000
     supplyRampRate: 1000
   - type: NFSolarPanel # Frontier: SolarPanel<NFSolarPanel (grid-based tracking)
-    maxSupply: 3000
+    maxSupply: 8500 # Triad 8500 < 3000
   - type: Sprite
     sprite: Structures/Power/Generation/solar_panel.rsi
     state: solar_panel_uranium
@@ -142,6 +151,7 @@
     supplyRampTolerance: 500
     supplyRampRate: 500
   - type: NFSolarPanel # Frontier: SolarPanel<NFSolarPanel (grid-based tracking)
+    maxSupply: 2000 # Triad 2000 < 1500
   - type: Damageable
     damageContainer: StructuralInorganic
     damageModifierSet: Metallic

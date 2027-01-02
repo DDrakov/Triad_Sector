@@ -5,7 +5,7 @@
   name: rammer core
   description: You feel like the fact you're looking at this means this isn't safe.
   suffix: AI
-  parent: [BaseStructure, BaseFactionGearOtherFactionT0] # Triad, adjust contraband ranking
+  parent: [BaseStructure, BaseFactionGearOtherFactionT0, BaseClass2AShipContrabandSilent] # Triad, adjust contraband ranking
   components:
   - type: Destructible
     thresholds:
@@ -62,6 +62,16 @@
   - type: NpcFactionMember # Triad: IFF identity for all drone cores (inherited fleet-wide); relations empty, see _Triad/ai_factions.yml
     factions:
     - ShipDrone
+# Triad Start: Makes drone cores appear on the mass scanner
+  - type: RadarBlip
+    visibleFromOtherGrids: true
+    gridConfig:
+      color: "#ff0000"
+      shape: Triangle
+      respectZoom: true
+      rotate: true
+      bounds: "-1,-1,1,1"
+# Triad End
 
 - type: entity
   id: NpcStationAiApproacher

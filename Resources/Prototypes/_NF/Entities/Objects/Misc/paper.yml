@@ -93,7 +93,7 @@
 
 - type: entity
   id: PaperDeadDropHint
-  parent: Paper
+  parent: [Paper, BaseClass2AShipContrabandSilent]
   name: suspicious note
   description: A crinkled sheet with scribbles on it. Seems to have been written in a hurry.
   categories: [ HideSpawnMenu ]

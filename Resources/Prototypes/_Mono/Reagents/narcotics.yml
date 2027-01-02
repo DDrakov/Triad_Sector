@@ -30,10 +30,17 @@
         key: Stutter
         component: StutteringAccent
       - !type:Jitter
-      - !type:GenericStatusEffect
-        key: ForcedSleep
-        time: 5
+      - !type:GenericStatusEffect # Triad : Was supposed to put people to sleep but didn't work. Changed for drowsiness and yawning similar to Chloral Hydrate because insta sleeps are *problematic*.
+        conditions:
+        key: Drowsiness
+        component: Drowsiness
+        time: 4
         type: Add
+        refresh: false
+      - !type:Emote
+        emote: Yawn
+        showInChat: true
+        probability: 0.2
       - !type:GenericStatusEffect
         key: SeeingRainbows
         component: SeeingRainbows

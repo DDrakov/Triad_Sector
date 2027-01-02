@@ -19,6 +19,7 @@
 - type: roleLoadout
   id: JobContractor
   groups:
+  - ContractorArmband # Triad: Added armband loadout
   - ContractorHead
   - ContractorNeck
   - ContractorJumpsuit
@@ -141,6 +142,7 @@
 - type: roleLoadout
   id: JobMailCarrier
   groups:
+  - ContractorArmband
   - ContractorNeck
   - MailCarrierJumpsuit
   - ContractorGloves
@@ -167,6 +169,7 @@
   id: JobStationTrafficController
   groups:
   - StcHead
+  - ContractorArmband
   - ContractorNeck
   - StcJumpsuit
   - ContractorGloves
@@ -222,6 +225,7 @@
 - type: roleLoadout
   id: JobDirectorOfCare
   groups:
+  - ContractorArmband
   - DocHead
   - DocNeck
   - DocJumpsuit

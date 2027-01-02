@@ -1,3 +1,4 @@
+using Content.Shared.Preferences;
 using Robust.Shared.GameStates;
 using Robust.Shared.Player;
 
@@ -15,4 +16,8 @@ public sealed partial class HumanoidViewerEntityComponent : Component
 {
     [ViewVariables]
     public ICommonSession? Session;
+
+    /// <summary>The character this viewer shows, kept because preferences are unloaded on disconnect.</summary>
+    [ViewVariables]
+    public HumanoidCharacterProfile? Profile;
 }

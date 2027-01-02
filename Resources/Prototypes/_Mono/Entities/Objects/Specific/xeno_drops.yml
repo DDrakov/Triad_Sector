@@ -48,3 +48,6 @@
     state: chitin-chunk
   - type: Item
     size: Small
+  - type: Tag # Triad Added for Goliath Mask crafting
+    tags: 
+    - XenoChitin

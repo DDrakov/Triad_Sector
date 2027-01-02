@@ -4,5 +4,5 @@
     Poison: 0
     Cold: 0.2
     Heat: 1.5
-    Shock: 2.5
+    Shock: 1.5 # Triad: As Pulse and Plasma weapons proliferate, 2.5x Shock is absurd. That is 100% AP on many armors.
     Radiation: 0.3 # RIP

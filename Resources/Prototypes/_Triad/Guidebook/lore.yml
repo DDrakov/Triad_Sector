@@ -1,7 +1,7 @@
 # Primer and timeline
 - type: guideEntry
   id: BasicLore
-  name: Lore
+  name: guide-entry-lore
   text: "/ServerInfo/Guidebook/Lore/Primer.xml"
   priority: -2
   children:
@@ -11,7 +11,7 @@
 
 - type: guideEntry
   id: Timeline
-  name: Full Timeline
+  name: guide-entry-lore-full-timeline
   text: "/ServerInfo/Guidebook/Lore/Timeline.xml"
   children:
   - CorporateWar
@@ -24,43 +24,43 @@
 
 - type: guideEntry
   id: CorporateWar
-  name: The Corporate War
+  name: guide-entry-lore-corporate-war
   text: "/ServerInfo/Guidebook/Lore/Timeline/CorporateWar.xml"
 
 - type: guideEntry
   id: FiftyYearWar
-  name: The 50-Year War
+  name: guide-entry-lore-fifty-year-war
   text: "/ServerInfo/Guidebook/Lore/Timeline/FiftyYearWar.xml"
 
 - type: guideEntry
   id: TheGreatTurnover
-  name: The Great Turnover
+  name: guide-entry-lore-great-turnover
   text: "/ServerInfo/Guidebook/Lore/Timeline/TheGreatTurnover.xml"
 
 - type: guideEntry
   id: TheFalseHope
-  name: The False Hope
+  name: guide-entry-lore-false-hope
   text: "/ServerInfo/Guidebook/Lore/Timeline/TheFalseHope.xml"
 
 - type: guideEntry
   id: TheFanaticDoctrine
-  name: The Fanatic Doctrine
+  name: guide-entry-lore-fanatic-doctrine
   text: "/ServerInfo/Guidebook/Lore/Timeline/TheFanaticDoctrine.xml"
 
 - type: guideEntry
   id: PickingUpThePieces
-  name: Picking Up The Pieces
+  name: guide-entry-lore-picking-up-the-pieces
   text: "/ServerInfo/Guidebook/Lore/Timeline/PickingUpThePieces.xml"
 
 - type: guideEntry
   id: PresentDay
-  name: Present Day
+  name: guide-entry-lore-present-day
   text: "/ServerInfo/Guidebook/Lore/Timeline/PresentDay.xml"
 
 # Major Factions
 - type: guideEntry
   id: TriadMajorFactions
-  name: Major Factions
+  name: guide-entry-major-factions
   text: "/ServerInfo/Guidebook/Lore/MajorFactions.xml"
   children:
   - TriadDefenseForce
@@ -70,35 +70,35 @@
 
 - type: guideEntry
   id: TriadDefenseForce
-  name: Triad Defense Force
+  name: guide-entry-major-faction-tdf
   text: "/ServerInfo/Guidebook/Lore/MajorFactions/TriadDefenseForce.xml"
 
 - type: guideEntry
   id: TriadFrontierAssociation
-  name: Triad Frontier Association
+  name: guide-entry-major-faction-tfa
   text: "/ServerInfo/Guidebook/Lore/MajorFactions/TriadFrontierAssociation.xml"
 
 - type: guideEntry
   id: SolarianDirective
-  name: Solarian Directives
+  name: guide-entry-major-faction-sd
   text: "/ServerInfo/Guidebook/Lore/MajorFactions/SolarianDirective.xml"
 
 - type: guideEntry
   id: ImperialCoalition
-  name: Imperial Coalition of Tau
+  name: guide-entry-major-faction-ict
   text: "/ServerInfo/Guidebook/Lore/MajorFactions/ImperialCoalition.xml"
 
 # Minor Factions
 - type: guideEntry
   id: TriadMinorFactions
-  name: Minor Factions
+  name: guide-entry-minor-factions
   text: "/ServerInfo/Guidebook/Lore/MinorFactions.xml"
   children:
   - HZD
 
 - type: guideEntry
   id: HZD
-  name: Holk and Zis Dynamics
+  name: guide-entry-minor-faction-hzd
   text: "/ServerInfo/Guidebook/Lore/MinorFactions/HZD.xml"
 
 # Logos

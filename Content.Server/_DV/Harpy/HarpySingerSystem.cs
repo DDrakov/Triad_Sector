@@ -38,8 +38,6 @@ namespace Content.Server._DV.Harpy
             SubscribeLocalEvent<InstrumentComponent, MobStateChangedEvent>(OnMobStateChangedEvent);
             SubscribeLocalEvent<GotEquippedEvent>(OnEquip);
             SubscribeLocalEvent<EntityZombifiedEvent>(OnZombified);
-            SubscribeLocalEvent<InstrumentComponent, KnockedDownEvent>(OnKnockedDown);
-            SubscribeLocalEvent<InstrumentComponent, StunnedEvent>(OnStunned);
             SubscribeLocalEvent<InstrumentComponent, SleepStateChangedEvent>(OnSleep);
             SubscribeLocalEvent<InstrumentComponent, StatusEffectAddedEvent>(OnStatusEffect);
             SubscribeLocalEvent<InstrumentComponent, DamageChangedEvent>(OnDamageChanged);
@@ -71,17 +69,6 @@ namespace Content.Server._DV.Harpy
         {
             CloseMidiUi(args.Target);
         }
-
-        private void OnKnockedDown(EntityUid uid, InstrumentComponent component, ref KnockedDownEvent args)
-        {
-            CloseMidiUi(uid);
-        }
-
-        private void OnStunned(EntityUid uid, InstrumentComponent component, ref StunnedEvent args)
-        {
-            CloseMidiUi(uid);
-        }
-
         private void OnSleep(EntityUid uid, InstrumentComponent component, ref SleepStateChangedEvent args)
         {
             if (args.FellAsleep)

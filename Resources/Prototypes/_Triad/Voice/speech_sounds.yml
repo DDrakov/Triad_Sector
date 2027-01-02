@@ -1,0 +1,8 @@
+- type: speechSounds
+  id: GoliathMask
+  saySound:
+    path: /Audio/_Triad/Effects/Goliath/goliathmask1.ogg
+  askSound:
+    path: /Audio/_Triad/Effects/Goliath/goliathmask3.ogg
+  exclaimSound:
+    path: /Audio/_Triad/Effects/Goliath/goliathmask2.ogg
